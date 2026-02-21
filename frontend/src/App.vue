@@ -1,11 +1,9 @@
 <template>
-  <!-- <router-view>는 브라우저 주소에 따라 라우터가 알맞은 화면(Login.vue 등)을 
-       가져와서 쏙 꽂아주는 '액자' 같은 역할을 합니다. -->
   <router-view />
 </template>
 
 <script setup>
-// 이제 App.vue에서 개별 페이지(Login 등)를 직접 import 할 필요가 없습니다!
+
 </script>
 
 <style>

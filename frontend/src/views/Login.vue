@@ -6,13 +6,11 @@
       <form @submit.prevent="handleLogin">
         <div class="input-group">
           <label for="username">아이디</label>
-          <!-- 🚨 끝에 슬래시(/)를 넣어서 태그를 닫아주었습니다! -->
           <input type="text" id="username" v-model="username" placeholder="아이디를 입력하세요" required />
         </div>
         
         <div class="input-group">
           <label for="password">비밀번호</label>
-          <!-- 🚨 끝에 슬래시(/)를 넣어서 태그를 닫아주었습니다! -->
           <input type="password" id="password" v-model="password" placeholder="비밀번호를 입력하세요" required />
         </div>
         
@@ -44,7 +42,6 @@
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 
-// 🔥 Firebase 기능 불러오기
 import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
 import { setPersistence, browserSessionPersistence } from "firebase/auth";
 import { auth } from '../firebase'; // 본인의 firebase.js 경로 확인!
@@ -56,7 +53,7 @@ const username = ref('');
 const password = ref('');
 const errorMessage = ref('');
 
-// ✅ 1. 기존 일반 (아이디/비밀번호) 로그인 함수
+// 일반 로그인 함수
 const handleLogin = async () => {
   errorMessage.value = '';
   try {
@@ -84,13 +81,12 @@ const handleLogin = async () => {
   }
 };
 
-// ✅ 2. 새로 추가된 구글 로그인 함수
+// 구글 로그인 함수
 const handleGoogleLogin = async () => {
   errorMessage.value = ''; 
   const provider = new GoogleAuthProvider();
   
   try {
-    // 🔥 핵심 1: 팝업을 띄우기 "직전"에 무조건 세션(일회용) 모드로 강제 설정!
     await setPersistence(auth, browserSessionPersistence);
 
     // 1) 구글 로그인 팝업 띄우기
@@ -110,10 +106,7 @@ const handleGoogleLogin = async () => {
 
     if (response.ok) {
       alert(`${data.user_name}님, 구글 로그인 성공!`);
-      
-      // 🔥 핵심 2: 구글 로그인 성공 시에도 꼭 'sessionStorage'에 열쇠를 넣어줘야 라우터가 통과시켜 줍니다!
-      // (기존에 주석 처리되어 있었다면 꼭 풀어주세요)
-      sessionStorage.setItem('token', idToken); // 백엔드가 넘겨주는 자체 토큰이 있다면 data.token으로 쓰세요.
+      sessionStorage.setItem('token', idToken);
       
       router.push('/'); // 메인 페이지로 이동
     } else {
@@ -202,9 +195,6 @@ h2 {
   margin-top: 15px;
 }
 
-/* -------------------------------------
-   ✅ 새로 추가된 구글 로그인용 CSS 
--------------------------------------- */
 .divider {
   text-align: center;
   margin: 24px 0;
@@ -248,16 +238,16 @@ h2 {
   width: 20px;
   height: 20px;
 }
-/* 뷰(Vue)가 자동으로 만들어주는 애니메이션 클래스들 */
+
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.5s ease, transform 0.5s ease;
 }
 
-/* 처음 나타나기 직전 & 완전히 사라졌을 때의 상태 */
+/* 에러 메시지 fade 처리 */
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
-  transform: translateY(-10px); /* 위에서 아래로 살짝 내려오는 효과 */
+  transform: translateY(-10px); 
 }
 </style>

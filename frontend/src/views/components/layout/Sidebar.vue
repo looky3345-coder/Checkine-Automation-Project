@@ -1,0 +1,92 @@
+<!-- components/layout/Sidebar.vue -->
+<template>
+  <aside 
+    :class="[
+      'flex flex-col bg-white border-r border-zinc-200 transition-all duration-300 ease-in-out',
+      isOpen ? 'w-[260px]' : 'w-[70px]'
+    ]"
+  >
+    <!-- 사이드바 헤더 (로고 섹션) -->
+    <div class="flex items-center gap-3 px-4 h-[64px]">
+      <div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-zinc-900 text-white">
+        <Home class="size-4" />
+      </div>
+      <div v-if="isOpen" class="flex flex-col overflow-hidden">
+        <span class="text-sm font-bold text-zinc-900 leading-tight">Dashboard</span>
+        <span class="text-xs text-zinc-500 leading-tight">v1.0.0</span>
+      </div>
+    </div>
+
+    <hr class="border-zinc-200" />
+
+    <!-- 메뉴 영역 -->
+    <div class="flex-1 overflow-y-auto pt-4 space-y-6">
+      <!-- Group: Navigation -->
+      <div class="px-3">
+        <p v-if="isOpen" class="px-2 mb-2 text-[11px] font-medium text-zinc-500 uppercase tracking-tight">
+          Navigation
+        </p>
+        <nav class="space-y-1">
+          <button
+            v-for="item in navItems"
+            :key="item.title"
+            @click="$emit('update:activeItem', item.title)"
+            :class="[
+              'w-full flex items-center gap-3 px-3 py-2 rounded-md transition-colors group',
+              activeItem === item.title 
+                ? 'bg-zinc-100 text-zinc-900 font-medium' 
+                : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
+            ]"
+          >
+            <component :is="item.icon" class="size-[18px] shrink-0" />
+            <span v-if="isOpen" class="text-[14px]">{{ item.title }}</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Group: Account -->
+      <div class="px-3">
+        <p v-if="isOpen" class="px-2 mb-2 text-[11px] font-medium text-zinc-500 uppercase tracking-tight">
+          Account
+        </p>
+        <nav class="space-y-1">
+          <button
+            v-for="item in accountItems"
+            :key="item.title"
+            @click="$emit('update:activeItem', item.title)"
+            :class="[
+              'w-full flex items-center gap-3 px-3 py-2 rounded-md transition-colors group',
+              activeItem === item.title 
+                ? 'bg-zinc-100 text-zinc-900 font-medium' 
+                : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
+            ]"
+          >
+            <component :is="item.icon" class="size-[18px] shrink-0" />
+            <span v-if="isOpen" class="text-[14px]">{{ item.title }}</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+
+    <hr class="border-zinc-200" />
+
+    <!-- 하단 유저 프로필 -->
+    <div class="p-3">
+      <div class="flex items-center gap-3 px-2 py-2">
+        <div class="flex size-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 border border-zinc-200">
+          <User class="size-4" />
+        </div>
+        <div v-if="isOpen" class="flex flex-1 flex-col overflow-hidden text-left">
+          <span class="text-sm font-medium text-zinc-900 leading-none">John Doe</span>
+          <span class="text-xs text-zinc-500 truncate mt-1">john@example.com</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+</template>
+
+<script setup>
+import { Home, User } from "lucide-vue-next";
+defineProps(['isOpen', 'activeItem', 'navItems', 'accountItems']);
+defineEmits(['update:activeItem']);
+</script>
