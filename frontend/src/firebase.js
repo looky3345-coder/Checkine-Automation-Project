@@ -1,5 +1,6 @@
 import { initializeApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
+// 1. setPersistence와 browserSessionPersistence를 추가로 불러옵니다.
+import { getAuth, setPersistence, browserSessionPersistence } from "firebase/auth";
 
 // 아까 복사한 본인의 firebaseConfig로 교체하세요!
 const firebaseConfig = {
@@ -12,6 +13,13 @@ const firebaseConfig = {
   measurementId: "G-G6KQ83FS9N"
 };
 
-
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
+
+setPersistence(auth, browserSessionPersistence)
+  .then(() => {
+    console.log("Firebase 세션 유지 모드 설정 완료");
+  })
+  .catch((error) => {
+    console.error("세션 설정 에러:", error);
+  });

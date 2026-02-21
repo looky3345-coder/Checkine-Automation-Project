@@ -20,7 +20,9 @@
       </form>
 
       <!-- 에러 메시지 표시 영역 -->
-      <p v-if="errorMessage" class="error-msg">{{ errorMessage }}</p>
+      <transition name="fade">
+             <p v-if="errorMessage" class="error-msg">{{ errorMessage }}</p>
+      </transition>
 
       <!-- 구글 로그인 추가 영역 -->
       <div class="divider">또는</div>
@@ -44,6 +46,7 @@ import { useRouter } from 'vue-router';
 
 // 🔥 Firebase 기능 불러오기
 import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
+import { setPersistence, browserSessionPersistence } from "firebase/auth";
 import { auth } from '../firebase'; // 본인의 firebase.js 경로 확인!
 
 const router = useRouter();
@@ -71,7 +74,7 @@ const handleLogin = async () => {
     if (response.ok) {
       alert(data.message);
       // 토큰 저장 후 메인 페이지로 이동
-      localStorage.setItem('token', data.token);
+      sessionStorage.setItem('token', data.token);
       router.push('/'); 
     } else {
       errorMessage.value = data.detail;
@@ -87,13 +90,15 @@ const handleGoogleLogin = async () => {
   const provider = new GoogleAuthProvider();
   
   try {
+    // 🔥 핵심 1: 팝업을 띄우기 "직전"에 무조건 세션(일회용) 모드로 강제 설정!
+    await setPersistence(auth, browserSessionPersistence);
+
     // 1) 구글 로그인 팝업 띄우기
     const result = await signInWithPopup(auth, provider);
     
     // 2) 구글이 발급한 ID Token 꺼내기
     const idToken = await result.user.getIdToken();
-    console.log("구글 토큰 발급 성공!");
-
+    
     // 3) 백엔드(FastAPI)로 토큰 전송하여 검증
     const response = await fetch('http://localhost:8000/api/auth/google', {
       method: 'POST',
@@ -105,15 +110,18 @@ const handleGoogleLogin = async () => {
 
     if (response.ok) {
       alert(`${data.user_name}님, 구글 로그인 성공!`);
-      // (선택) 여기서도 백엔드가 자체 발급해준 토큰을 저장합니다.
-      // localStorage.setItem('token', data.token);
+      
+      // 🔥 핵심 2: 구글 로그인 성공 시에도 꼭 'sessionStorage'에 열쇠를 넣어줘야 라우터가 통과시켜 줍니다!
+      // (기존에 주석 처리되어 있었다면 꼭 풀어주세요)
+      sessionStorage.setItem('token', idToken); // 백엔드가 넘겨주는 자체 토큰이 있다면 data.token으로 쓰세요.
+      
       router.push('/'); // 메인 페이지로 이동
     } else {
       errorMessage.value = "구글 인증 실패: " + data.detail;
     }
   } catch (error) {
     console.error("구글 로그인 에러:", error);
-    errorMessage.value = "구글 로그인 중 팝업을 닫았거나 오류가 발생했습니다.";
+    errorMessage.value = "구글 로그인 중 오류가 발생했습니다.";
   }
 };
 </script>
@@ -239,5 +247,17 @@ h2 {
 .google-icon {
   width: 20px;
   height: 20px;
+}
+/* 뷰(Vue)가 자동으로 만들어주는 애니메이션 클래스들 */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+/* 처음 나타나기 직전 & 완전히 사라졌을 때의 상태 */
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+  transform: translateY(-10px); /* 위에서 아래로 살짝 내려오는 효과 */
 }
 </style>
