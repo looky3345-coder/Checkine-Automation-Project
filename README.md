@@ -32,9 +32,11 @@ Vue 3와 Python FastAPI를 활용하여 테스트 중인 프로젝트입니다.
 ** Backend **
 
 1. backend 폴더로 이동
----
+
+```
 cd backend
----
+```
+
 2. 필수 라이브러리 설치
 pip install fastapi uvicorn firebase-admin
 
