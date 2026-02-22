@@ -38,28 +38,47 @@ cd backend
 ```
 
 2. 필수 라이브러리 설치
+
+```
 pip install fastapi uvicorn firebase-admin
+```
 
-# 3. Firebase Admin SDK 키 설정
-# Firebase 콘솔에서 발급받은 서비스 계정 키를 `firebase-key.json` 이름으로 backend 폴더 안에 넣습니다.
+3. Firebase Admin SDK 키 설정
 
-# 4. 서버 실행
+Firebase 콘솔에서 발급받은 서비스 계정 키를 `firebase-key.json` 이름으로 backend 폴더 안에 넣습니다.
+
+4. 서버 실행
+
+```
 uvicorn main:app --reload
-# 백엔드 서버가 http://localhost:8000 에서 실행됩니다.
+```
+
+-> 백엔드 서버가 http://localhost:8000 에서 실행됩니다.
 
 ** Frontend **
 
-# 1. 새 터미널을 열고 frontend 폴더로 이동
-cd frontend
+1. 새 터미널을 열고 frontend 폴더로 이동
 
-# 2. 필수 라이브러리 설치 (최초 1회)
+```
+cd frontend
+```
+
+2. 필수 라이브러리 설치 (최초 1회)
+
+```
 npm install
 npm install firebase vue-router
+```
 
-# 3. Firebase 환경설정
-# `src/firebase.js` 파일 내의 `firebaseConfig` 객체에 본인의 Firebase 웹 키 값을 붙여넣습니다.
+3. Firebase 환경설정
 
-# 4. 개발 서버 실행
+`src/firebase.js` 파일 내의 `firebaseConfig` 객체에 본인의 Firebase 웹 키 값을 붙여넣습니다.
+
+4. 개발 서버 실행
+
+```
 npm run dev
-# 프론트엔드 서버가 http://localhost:5173 에서 실행됩니다.
+```
+
+-> 프론트엔드 서버가 http://localhost:5173 에서 실행됩니다.
 
