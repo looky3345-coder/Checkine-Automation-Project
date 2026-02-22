@@ -9,11 +9,11 @@
     <!-- 사이드바 헤더 (로고 섹션) -->
     <div class="flex items-center gap-3 px-4 h-[64px]">
       <div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-zinc-900 text-white">
-        <Home class="size-4" />
+        <Building class="size-4" />
       </div>
       <div v-if="isOpen" class="flex flex-col overflow-hidden">
-        <span class="text-sm font-bold text-zinc-900 leading-tight">Dashboard</span>
-        <span class="text-xs text-zinc-500 leading-tight">v1.0.0</span>
+        <span class="text-sm font-bold text-zinc-900 leading-tight">Check System</span>
+        <span class="text-xs text-zinc-500 leading-tight">v1.0.0 beta </span>
       </div>
     </div>
 
@@ -92,7 +92,7 @@
 </template>
 
 <script setup> 
-import { Home, User } from "lucide-vue-next";
+import { Home, User, Building } from "lucide-vue-next";
 import { computed } from "vue";
 import { useAuthStore} from "@/stores/auth";
 defineProps(['isOpen', 'activeItem', 'navItems', 'accountItems']);
