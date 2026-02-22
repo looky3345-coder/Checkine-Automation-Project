@@ -17,16 +17,13 @@
         <button type="submit" class="login-btn">로그인</button>
       </form>
 
-      <!-- 에러 메시지 표시 영역 -->
       <transition name="fade">
              <p v-if="errorMessage" class="error-msg">{{ errorMessage }}</p>
       </transition>
 
-      <!-- 구글 로그인 추가 영역 -->
       <div class="divider">또는</div>
       
       <button type="button" @click="handleGoogleLogin" class="google-btn">
-        <!-- 구글 로고 -->
         <svg class="google-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="20px" height="20px">
           <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
           <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
@@ -38,15 +35,17 @@
     </div>
   </div>
 </template>
+
 <script setup>
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-
 import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
 import { setPersistence, browserSessionPersistence } from "firebase/auth";
 import { auth } from '../firebase'; // 본인의 firebase.js 경로 확인!
+import { useAuthStore } from '../stores/auth'; // 1. Pinia 스토어 임포트
 
 const router = useRouter();
+const authStore = useAuthStore();
 
 // 상태 저장 변수
 const username = ref('');
@@ -70,6 +69,11 @@ const handleLogin = async () => {
 
     if (response.ok) {
       alert(data.message);
+      authStore.login({
+        name: data.user_name || username.value,
+        email: data.user_email || '',
+        picture: null // 일반 로그인은 사진이 없을 수 있음
+      });
       // 토큰 저장 후 메인 페이지로 이동
       sessionStorage.setItem('token', data.token);
       router.push('/'); 
@@ -91,7 +95,7 @@ const handleGoogleLogin = async () => {
 
     // 1) 구글 로그인 팝업 띄우기
     const result = await signInWithPopup(auth, provider);
-    
+    const user = result.user;
     // 2) 구글이 발급한 ID Token 꺼내기
     const idToken = await result.user.getIdToken();
     
@@ -106,6 +110,12 @@ const handleGoogleLogin = async () => {
 
     if (response.ok) {
       alert(`${data.user_name}님, 구글 로그인 성공!`);
+      console.log(data)
+      authStore.login({
+        name: data.user_name,
+        email: data.email,
+        picture: user.photoURL // 구글 프로필 사진 저장
+      });
       sessionStorage.setItem('token', idToken);
       
       router.push('/'); // 메인 페이지로 이동

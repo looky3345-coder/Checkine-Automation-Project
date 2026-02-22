@@ -73,20 +73,35 @@
     <!-- 하단 유저 프로필 -->
     <div class="p-3">
       <div class="flex items-center gap-3 px-2 py-2">
-        <div class="flex size-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 border border-zinc-200">
-          <User class="size-4" />
+        <div class="flex size-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 border border-zinc-200 overflow-hidden">
+          <img 
+            v-if="authStore.userPicture" 
+            :src="authStore.userPicture" 
+            alt="Profile" 
+            class="size-full object-cover" 
+          />
+          <User v-else class="size-4" />
         </div>
         <div v-if="isOpen" class="flex flex-1 flex-col overflow-hidden text-left">
-          <span class="text-sm font-medium text-zinc-900 leading-none">John Doe</span>
-          <span class="text-xs text-zinc-500 truncate mt-1">john@example.com</span>
+          <span class="text-sm font-medium text-zinc-900 leading-none">{{authStore.userName}}</span>
+          <span class="text-xs text-zinc-500 truncate mt-1">{{authStore.userEmail}}</span>
         </div>
       </div>
     </div>
   </aside>
 </template>
 
-<script setup>
+<script setup> 
 import { Home, User } from "lucide-vue-next";
+import { computed } from "vue";
+import { useAuthStore} from "@/stores/auth";
 defineProps(['isOpen', 'activeItem', 'navItems', 'accountItems']);
 defineEmits(['update:activeItem']);
+
+const authStore = useAuthStore();
+
+const userInitial = computed(() => {
+  return authStore.userName ? authStore.userName.charAt(0) : 'U';
+});
+
 </script>
