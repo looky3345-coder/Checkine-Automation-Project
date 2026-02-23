@@ -88,6 +88,9 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { Wifi, User } from 'lucide-vue-next';
 
+// 💡 백엔드 서버 주소 (필요시 환경변수로 분리하세요)
+const API_BASE_URL = 'http://localhost:8000';
+
 // 시간 관련 상태
 const currentTime = ref('');
 const currentDate = ref('');
@@ -99,6 +102,11 @@ const checkInTime = ref(null);
 const checkOutTime = ref(null);
 const workSeconds = ref(0);
 let workTimerInterval = null;
+
+// 💡 추가된 상태: 로그인한 유저 ID와 생성된 출석체크 ID
+// 실제 환경에서는 로그인 후 localStorage 등에 저장된 값을 가져와야 합니다.
+const userId = ref(localStorage.getItem('user_id') || 1); // 임시로 1번 유저로 세팅
+const attendanceId = ref(null); 
 
 // 상태 텍스트
 const statusText = computed(() => {
@@ -118,39 +126,114 @@ const workDuration = computed(() => {
   return `${h}:${m}:${s}`;
 });
 
-// 현재 시간 업데이트 함수
+// 현재 시간 업데이트 함수 (UI 시계용)
 const updateTime = () => {
   const now = new Date();
   currentDate.value = now.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
   currentTime.value = now.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
 };
 
-// 출근 액션
-const clockIn = () => {
-  const now = new Date();
-  checkInTime.value = now.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
-  status.value = 'WORKING';
+// 1️⃣ 오늘 출석 상태 불러오기 (새로고침 시 데이터 유지)
+const fetchTodayStatus = async () => {
+  if (!userId.value) return;
   
-  // 근무 시간 타이머 시작
-  workTimerInterval = setInterval(() => {
-    workSeconds.value++;
-  }, 1000);
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/attendance/today/${userId.value}`);
+    const data = await res.json();
+    
+    if (data.record) {
+      status.value = data.status;
+      attendanceId.value = data.record.id; // 퇴근할 때 쓸 ID 저장
+      
+      // 출근 시간 파싱
+      const ciDate = new Date(data.record.check_in_time);
+      checkInTime.value = ciDate.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
+      
+      if (data.status === 'WORKING') {
+        // 현재 시간 기준으로 근무 시간 계산 및 타이머 재시작
+        workSeconds.value = Math.floor((new Date() - ciDate) / 1000);
+        workTimerInterval = setInterval(() => { workSeconds.value++; }, 1000);
+      } else if (data.status === 'DONE') {
+        // 퇴근 시간 파싱 및 확정된 근무 시간 세팅
+        const coDate = new Date(data.record.check_out_time);
+        checkOutTime.value = coDate.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
+        workSeconds.value = data.record.work_seconds;
+      }
+    }
+  } catch (error) {
+    console.error("출석 정보 불러오기 실패:", error);
+  }
 };
 
-// 퇴근 액션
-const clockOut = () => {
-  const now = new Date();
-  checkOutTime.value = now.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
-  status.value = 'DONE';
-  
-  // 타이머 종료
-  if (workTimerInterval) clearInterval(workTimerInterval);
+// 2️⃣ 출근 액션 (POST 요청)
+const clockIn = async () => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/attendance/check-in`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user_id: userId.value }) // Pydantic CheckInRequest 규격
+    });
+    
+    if (!res.ok) throw new Error(await res.text());
+    
+    const data = await res.json();
+    const ciDate = new Date(data.record.check_in_time);
+    
+    // UI 업데이트
+    checkInTime.value = ciDate.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
+    status.value = 'WORKING';
+    attendanceId.value = data.record.id; // 발급받은 출석 ID 저장
+    workSeconds.value = 0;
+    
+    // 근무 시간 타이머 시작
+    workTimerInterval = setInterval(() => { workSeconds.value++; }, 1000);
+    alert("성공적으로 출근 처리되었습니다.");
+    
+  } catch (error) {
+    alert("출근 처리 중 오류가 발생했습니다.");
+    console.error(error);
+  }
+};
+
+// 3️⃣ 퇴근 액션 (PUT 요청)
+const clockOut = async () => {
+  if (!attendanceId.value) {
+    alert("출근 기록을 찾을 수 없습니다.");
+    return;
+  }
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/attendance/check-out`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ attendance_id: attendanceId.value }) // Pydantic CheckOutRequest 규격
+    });
+    
+    if (!res.ok) throw new Error(await res.text());
+    
+    const data = await res.json();
+    const coDate = new Date(data.record.check_out_time);
+    
+    // UI 업데이트
+    checkOutTime.value = coDate.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
+    status.value = 'DONE';
+    workSeconds.value = data.record.work_seconds; // 백엔드에서 계산된 정확한 초 반영
+    
+    // 타이머 종료
+    if (workTimerInterval) clearInterval(workTimerInterval);
+    alert("성공적으로 퇴근 처리되었습니다. 고생하셨습니다!");
+    
+  } catch (error) {
+    alert("퇴근 처리 중 오류가 발생했습니다.");
+    console.error(error);
+  }
 };
 
 // 라이프사이클 훅
 onMounted(() => {
   updateTime();
   timerInterval = setInterval(updateTime, 1000);
+  fetchTodayStatus(); // 컴포넌트 마운트 시 오늘 상태 DB에서 불러오기
 });
 
 onUnmounted(() => {
