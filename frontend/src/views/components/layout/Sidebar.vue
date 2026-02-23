@@ -79,6 +79,7 @@
             :src="authStore.userPicture" 
             alt="Profile" 
             class="size-full object-cover" 
+            referrerpolicy="no-referrer" 
           />
           <User v-else class="size-4" />
         </div>
