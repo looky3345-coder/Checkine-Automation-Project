@@ -1,0 +1,170 @@
+<template>
+  <div class="max-w-5xl mx-auto space-y-6">
+    <!-- 헤더 영역 -->
+    <div>
+      <h1 class="text-2xl font-bold text-zinc-800">Attendance Check</h1>
+      <p class="text-sm text-zinc-500 mt-1">오늘의 근태 상태를 기록하고 관리하세요.</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <!-- 1. 출퇴근 컨트롤러 (좌측 2칸 차지) -->
+      <div class="md:col-span-2 bg-white border border-zinc-200 rounded-2xl p-8 shadow-sm flex flex-col items-center justify-center space-y-6">
+        
+        <!-- 실시간 시계 -->
+        <div class="text-center">
+          <p class="text-lg font-medium text-zinc-500">{{ currentDate }}</p>
+          <p class="text-5xl font-bold text-zinc-800 tracking-tight mt-2">{{ currentTime }}</p>
+        </div>
+
+        <!-- 가짜 보안 체크 UI -->
+        <div class="flex items-center space-x-2 text-sm text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-full">
+          <Wifi class="size-4" />
+          <span class="font-medium">사내 네트워크 연결됨</span>
+        </div>
+
+        <!-- 액션 버튼 -->
+        <div class="flex gap-4 w-full max-w-md mt-4">
+          <button 
+            @click="clockIn" 
+            :disabled="status !== 'BEFORE_WORK'"
+            class="flex-1 py-4 rounded-xl font-bold text-lg transition-all"
+            :class="status === 'BEFORE_WORK' ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-md' : 'bg-zinc-100 text-zinc-400 cursor-not-allowed'"
+          >
+            출근하기
+          </button>
+          <button 
+            @click="clockOut" 
+            :disabled="status !== 'WORKING'"
+            class="flex-1 py-4 rounded-xl font-bold text-lg transition-all"
+            :class="status === 'WORKING' ? 'bg-zinc-800 text-white hover:bg-zinc-900 shadow-md' : 'bg-zinc-100 text-zinc-400 cursor-not-allowed'"
+          >
+            퇴근하기
+          </button>
+        </div>
+
+        <!-- 근무 시간 타이머 -->
+        <div v-if="status === 'WORKING'" class="text-center animate-fade-in">
+          <p class="text-sm text-zinc-500 mb-1">오늘 근무한 시간</p>
+          <p class="text-3xl font-semibold text-blue-600 font-mono">{{ workDuration }}</p>
+        </div>
+      </div>
+
+      <!-- 2. 내 상태 요약 (우측 1칸) -->
+      <div class="bg-white border border-zinc-200 rounded-2xl p-6 shadow-sm flex flex-col space-y-4">
+        <h3 class="font-semibold text-zinc-800 flex items-center gap-2">
+          <User class="size-5" /> 오늘의 기록
+        </h3>
+        
+        <div class="space-y-4 flex-1">
+          <div class="flex justify-between items-center border-b border-zinc-100 pb-3">
+            <span class="text-zinc-500">출근 시간</span>
+            <span class="font-medium text-zinc-800" v-if="checkInTime">{{ checkInTime }}</span>
+            <span class="text-zinc-300" v-else>--:--</span>
+          </div>
+          <div class="flex justify-between items-center border-b border-zinc-100 pb-3">
+            <span class="text-zinc-500">퇴근 시간</span>
+            <span class="font-medium text-zinc-800" v-if="checkOutTime">{{ checkOutTime }}</span>
+            <span class="text-zinc-300" v-else>--:--</span>
+          </div>
+          <div class="flex justify-between items-center pb-3">
+            <span class="text-zinc-500">현재 상태</span>
+            <!-- 상태 뱃지 -->
+            <span class="px-2.5 py-1 text-xs font-semibold rounded-full"
+                  :class="{
+                    'bg-zinc-100 text-zinc-500': status === 'BEFORE_WORK',
+                    'bg-blue-100 text-blue-700': status === 'WORKING',
+                    'bg-emerald-100 text-emerald-700': status === 'DONE'
+                  }">
+              {{ statusText }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { Wifi, User } from 'lucide-vue-next';
+
+// 시간 관련 상태
+const currentTime = ref('');
+const currentDate = ref('');
+let timerInterval = null;
+
+// 근태 상태: BEFORE_WORK, WORKING, DONE
+const status = ref('BEFORE_WORK');
+const checkInTime = ref(null);
+const checkOutTime = ref(null);
+const workSeconds = ref(0);
+let workTimerInterval = null;
+
+// 상태 텍스트
+const statusText = computed(() => {
+  const map = {
+    'BEFORE_WORK': '출근 전',
+    'WORKING': '업무 중',
+    'DONE': '퇴근 완료'
+  };
+  return map[status.value];
+});
+
+// 근무 시간 포맷팅 (00:00:00)
+const workDuration = computed(() => {
+  const h = Math.floor(workSeconds.value / 3600).toString().padStart(2, '0');
+  const m = Math.floor((workSeconds.value % 3600) / 60).toString().padStart(2, '0');
+  const s = (workSeconds.value % 60).toString().padStart(2, '0');
+  return `${h}:${m}:${s}`;
+});
+
+// 현재 시간 업데이트 함수
+const updateTime = () => {
+  const now = new Date();
+  currentDate.value = now.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+  currentTime.value = now.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+};
+
+// 출근 액션
+const clockIn = () => {
+  const now = new Date();
+  checkInTime.value = now.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
+  status.value = 'WORKING';
+  
+  // 근무 시간 타이머 시작
+  workTimerInterval = setInterval(() => {
+    workSeconds.value++;
+  }, 1000);
+};
+
+// 퇴근 액션
+const clockOut = () => {
+  const now = new Date();
+  checkOutTime.value = now.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
+  status.value = 'DONE';
+  
+  // 타이머 종료
+  if (workTimerInterval) clearInterval(workTimerInterval);
+};
+
+// 라이프사이클 훅
+onMounted(() => {
+  updateTime();
+  timerInterval = setInterval(updateTime, 1000);
+});
+
+onUnmounted(() => {
+  if (timerInterval) clearInterval(timerInterval);
+  if (workTimerInterval) clearInterval(workTimerInterval);
+});
+</script>
+
+<style scoped>
+.animate-fade-in {
+  animation: fadeIn 0.5s ease-in-out;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+</style>
