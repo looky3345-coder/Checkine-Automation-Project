@@ -1,28 +1,23 @@
 <template>
   <div class="max-w-5xl mx-auto space-y-6">
-    <!-- 헤더 영역 -->
     <div>
       <h1 class="text-2xl font-bold text-zinc-800">Attendance Check</h1>
       <p class="text-sm text-zinc-500 mt-1">오늘의 근태 상태를 기록하고 관리하세요.</p>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-      <!-- 1. 출퇴근 컨트롤러 (좌측 2칸 차지) -->
       <div class="md:col-span-2 bg-white border border-zinc-200 rounded-2xl p-8 shadow-sm flex flex-col items-center justify-center space-y-6">
         
-        <!-- 실시간 시계 -->
         <div class="text-center">
           <p class="text-lg font-medium text-zinc-500">{{ currentDate }}</p>
           <p class="text-5xl font-bold text-zinc-800 tracking-tight mt-2">{{ currentTime }}</p>
         </div>
 
-        <!-- 가짜 보안 체크 UI -->
         <div class="flex items-center space-x-2 text-sm text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-full">
           <Wifi class="size-4" />
           <span class="font-medium">사내 네트워크 연결됨</span>
         </div>
 
-        <!-- 액션 버튼 -->
         <div class="flex gap-4 w-full max-w-md mt-4">
           <button 
             @click="clockIn" 
@@ -42,14 +37,46 @@
           </button>
         </div>
 
-        <!-- 근무 시간 타이머 -->
-        <div v-if="status === 'WORKING'" class="text-center animate-fade-in">
+        <div v-if="checkInAiMessage" class="w-full max-w-md mt-6 text-left animate-fade-in-up">
+          <div class="bg-indigo-50/80 border border-indigo-100 rounded-2xl p-5 shadow-sm relative overflow-hidden">
+            <div class="absolute -right-4 -top-4 w-16 h-16 bg-indigo-200/50 rounded-full blur-xl"></div>
+            <div class="relative z-10 flex items-start gap-4">
+              <div class="bg-indigo-100 text-indigo-600 p-2.5 rounded-xl shrink-0 shadow-sm">
+                <Sparkles class="size-5" />
+              </div>
+              <div>
+                <h4 class="text-sm font-bold text-indigo-900 mb-1 tracking-tight">AI 출근 패턴 분석</h4>
+                <p class="text-[0.95rem] text-indigo-800 leading-relaxed break-keep">
+                  {{ checkInAiMessage }}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="checkOutAiMessage" class="w-full max-w-md mt-4 text-left animate-fade-in-up" style="animation-delay: 100ms;">
+          <div class="bg-emerald-50/80 border border-emerald-100 rounded-2xl p-5 shadow-sm relative overflow-hidden">
+            <div class="absolute -right-4 -top-4 w-16 h-16 bg-emerald-200/50 rounded-full blur-xl"></div>
+            <div class="relative z-10 flex items-start gap-4">
+              <div class="bg-emerald-100 text-emerald-600 p-2.5 rounded-xl shrink-0 shadow-sm">
+                <Sparkles class="size-5" />
+              </div>
+              <div>
+                <h4 class="text-sm font-bold text-emerald-900 mb-1 tracking-tight">AI 퇴근 패턴 분석</h4>
+                <p class="text-[0.95rem] text-emerald-800 leading-relaxed break-keep">
+                  {{ checkOutAiMessage }}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div v-if="status === 'WORKING'" class="text-center animate-fade-in mt-6">
           <p class="text-sm text-zinc-500 mb-1">오늘 근무한 시간</p>
           <p class="text-3xl font-semibold text-blue-600 font-mono">{{ workDuration }}</p>
         </div>
       </div>
-
-      <!-- 2. 내 상태 요약 (우측 1칸) -->
+      
       <div class="bg-white border border-zinc-200 rounded-2xl p-6 shadow-sm flex flex-col space-y-4">
         <h3 class="font-semibold text-zinc-800 flex items-center gap-2">
           <User class="size-5" /> 오늘의 기록
@@ -68,7 +95,6 @@
           </div>
           <div class="flex justify-between items-center pb-3">
             <span class="text-zinc-500">현재 상태</span>
-            <!-- 상태 뱃지 -->
             <span class="px-2.5 py-1 text-xs font-semibold rounded-full"
                   :class="{
                     'bg-zinc-100 text-zinc-500': status === 'BEFORE_WORK',
@@ -86,10 +112,9 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { Wifi, User } from 'lucide-vue-next';
+import { Wifi, User, Sparkles} from 'lucide-vue-next';
 
-// 💡 백엔드 서버 주소 (필요시 환경변수로 분리하세요)
-const API_BASE_URL = 'http://localhost:8000';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
 
 // 시간 관련 상태
 const currentTime = ref('');
@@ -102,6 +127,9 @@ const checkInTime = ref(null);
 const checkOutTime = ref(null);
 const workSeconds = ref(0);
 let workTimerInterval = null;
+
+const checkInAiMessage = ref('');
+const checkOutAiMessage = ref('');
 
 // 💡 추가된 상태: 로그인한 유저 ID와 생성된 출석체크 ID
 // 실제 환경에서는 로그인 후 localStorage 등에 저장된 값을 가져와야 합니다.
@@ -136,28 +164,30 @@ const updateTime = () => {
 // 1️⃣ 오늘 출석 상태 불러오기 (새로고침 시 데이터 유지)
 const fetchTodayStatus = async () => {
   if (!userId.value) return;
-  
   try {
     const res = await fetch(`${API_BASE_URL}/api/attendance/today/${userId.value}`);
     const data = await res.json();
     
     if (data.record) {
       status.value = data.status;
-      attendanceId.value = data.record.id; // 퇴근할 때 쓸 ID 저장
+      attendanceId.value = data.record.id;
       
-      // 출근 시간 파싱
       const ciDate = new Date(data.record.check_in_time);
       checkInTime.value = ciDate.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
       
+      // 💡 DB에서 출근 AI 메시지 복원
+      if (data.record.check_in_message) checkInAiMessage.value = data.record.check_in_message;
+      
       if (data.status === 'WORKING') {
-        // 현재 시간 기준으로 근무 시간 계산 및 타이머 재시작
         workSeconds.value = Math.floor((new Date() - ciDate) / 1000);
         workTimerInterval = setInterval(() => { workSeconds.value++; }, 1000);
       } else if (data.status === 'DONE') {
-        // 퇴근 시간 파싱 및 확정된 근무 시간 세팅
         const coDate = new Date(data.record.check_out_time);
         checkOutTime.value = coDate.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
         workSeconds.value = data.record.work_seconds;
+        
+        // 💡 DB에서 퇴근 AI 메시지 복원
+        if (data.record.check_out_message) checkOutAiMessage.value = data.record.check_out_message;
       }
     }
   } catch (error) {
@@ -171,7 +201,7 @@ const clockIn = async () => {
     const res = await fetch(`${API_BASE_URL}/api/attendance/check-in`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ user_id: userId.value }) // Pydantic CheckInRequest 규격
+      body: JSON.stringify({ user_id: userId.value }) 
     });
     
     if (!res.ok) throw new Error(await res.text());
@@ -182,12 +212,15 @@ const clockIn = async () => {
     // UI 업데이트
     checkInTime.value = ciDate.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
     status.value = 'WORKING';
-    attendanceId.value = data.record.id; // 발급받은 출석 ID 저장
+    attendanceId.value = data.record.id; 
     workSeconds.value = 0;
     
-    // 근무 시간 타이머 시작
+    // ✨ 핵심: 백엔드에서 온 AI 메시지를 변수에 저장합니다!
+    if (data.record.check_in_message) {
+      checkInAiMessage.value = data.record.check_in_message;
+    }
     workTimerInterval = setInterval(() => { workSeconds.value++; }, 1000);
-    alert("성공적으로 출근 처리되었습니다.");
+    // alert("성공적으로 출근 처리되었습니다."); // 팝업 대신 화면에 예쁘게 띄울 거라 이건 지우거나 주석 처리해도 좋습니다!
     
   } catch (error) {
     alert("출근 처리 중 오류가 발생했습니다.");
@@ -218,7 +251,9 @@ const clockOut = async () => {
     checkOutTime.value = coDate.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
     status.value = 'DONE';
     workSeconds.value = data.record.work_seconds; // 백엔드에서 계산된 정확한 초 반영
-    
+    if (data.record.check_out_message) {
+      checkOutAiMessage.value = data.record.check_out_message;
+    }
     // 타이머 종료
     if (workTimerInterval) clearInterval(workTimerInterval);
     alert("성공적으로 퇴근 처리되었습니다. 고생하셨습니다!");
@@ -249,5 +284,18 @@ onUnmounted(() => {
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* 💡 새로 추가된 부드러운 등장 애니메이션 */
+.animate-fade-in-up {
+  animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes fadeInUp {
+  0% { opacity: 0; transform: translateY(20px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.break-keep {
+  word-break: keep-all;
 }
 </style>

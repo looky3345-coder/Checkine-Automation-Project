@@ -12,6 +12,7 @@ from sqlalchemy import create_engine, Column, Integer, String, DateTime, Foreign
 from sqlalchemy.orm import sessionmaker, declarative_base, Session
 from datetime import datetime
 import pytz
+from datetime import timedelta
 
 # ==========================================
 # 1. Firebase Admin 초기화
@@ -44,11 +45,71 @@ class Attendance(Base):
     __tablename__ = "attendances"
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"))
-    date = Column(String(10)) # "YYYY-MM-DD" 형태
-    check_in_time = Column(DateTime, default=datetime.utcnow)
+    date = Column(String(10)) 
+    check_in_time = Column(DateTime)
     check_out_time = Column(DateTime, nullable=True)
     status = Column(String(20), default="WORKING")
     work_seconds = Column(Integer, default=0)
+    check_in_message = Column(String(255), nullable=True)
+    check_out_message = Column(String(255), nullable=True)
+
+# ==========================================
+#  AI 근태 패턴 분석 헬퍼 함수
+# ==========================================
+def analyze_commute_pattern(db: Session, user_id: int, current_time: datetime):
+    # 최근 5번의 출근 기록을 가져옵니다 (오늘 제외)
+    past_records = db.query(Attendance).filter(
+        Attendance.user_id == user_id,
+        Attendance.date < current_time.strftime("%Y-%m-%d")
+    ).order_by(Attendance.id.desc()).limit(5).all()
+
+    # 데이터가 부족할 때의 처리
+    if len(past_records) < 3:
+        return "아직 패턴을 분석하기엔 데이터가 부족해요. (최소 3일의 기록 필요)"
+
+    # 과거 출근 시간들을 '자정 기준 몇 분(minute)'인지로 환산하여 평균을 구합니다.
+    total_minutes = 0
+    for record in past_records:
+        minutes = record.check_in_time.hour * 60 + record.check_in_time.minute
+        total_minutes += minutes
+    
+    avg_minutes = total_minutes / len(past_records)
+    current_minutes = current_time.hour * 60 + current_time.minute
+
+    # 패턴 비교 로직 (60분 이상 차이가 날 경우 이상 탐지)
+    diff_minutes = current_minutes - avg_minutes
+
+    if diff_minutes >= 60:
+        return f"💡 평소 평균보다 {int(diff_minutes)}분 늦게 출근하셨네요. 혹시 오전 반차이신가요?"
+    elif diff_minutes <= -60:
+        return f"💡 평소 평균보다 {int(abs(diff_minutes))}분이나 일찍 오셨네요! 무리하지 마세요."
+    else:
+        return "✅ 늘 오시던 익숙한 시간에 출근하셨네요. 오늘도 화이팅!"
+    
+def analyze_work_hours(db: Session, user_id: int, current_work_seconds: int):
+    # 최근 5번의 퇴근(DONE) 기록을 가져옵니다
+    past_records = db.query(Attendance).filter(
+        Attendance.user_id == user_id,
+        Attendance.status == "DONE"
+    ).order_by(Attendance.id.desc()).limit(5).all()
+
+    if len(past_records) < 3:
+        return "아직 퇴근 패턴을 분석하기엔 데이터가 부족해요."
+
+    # 과거 평균 근무 시간(초) 계산
+    total_seconds = sum((record.work_seconds or 0) for record in past_records)
+    avg_seconds = total_seconds / len(past_records)
+
+    # 차이 계산 (분 단위로 변환)
+    diff_seconds = current_work_seconds - avg_seconds
+    diff_minutes = diff_seconds / 60
+
+    if diff_minutes >= 60:
+        return f"🔥 평소보다 {int(diff_minutes)}분이나 더 일하셨네요! 오늘 정말 고생 많으셨습니다."
+    elif diff_minutes <= -60:
+        return f"🏃 평소보다 {int(abs(diff_minutes))}분 일찍 퇴근하시네요. 남은 하루 푹 쉬세요!"
+    else:
+        return "🌙 오늘도 평소처럼 알차게 근무하셨네요. 조심히 들어가세요!"
 
 # 서버 켜질 때 DB에 테이블 자동 생성
 Base.metadata.create_all(bind=engine)
@@ -150,30 +211,28 @@ def login(request: LoginRequest):
 @app.get("/api/attendance/today/{user_id}")
 def get_today_attendance(user_id: int, db: Session = Depends(get_db)):
     today_str = get_kst_now().strftime("%Y-%m-%d")
-    
-    record = db.query(Attendance).filter(
-        Attendance.user_id == user_id,
-        Attendance.date == today_str
-    ).first()
+    record = db.query(Attendance).filter(Attendance.user_id == user_id, Attendance.date == today_str).first()
     
     if not record:
         return {"status": "BEFORE_WORK", "record": None}
-        
     return {"status": record.status, "record": record}
 
 @app.post("/api/attendance/check-in")
 def check_in(req: CheckInRequest, db: Session = Depends(get_db)):
     today_str = get_kst_now().strftime("%Y-%m-%d")
-    
     existing = db.query(Attendance).filter(Attendance.user_id == req.user_id, Attendance.date == today_str).first()
     if existing:
         raise HTTPException(status_code=400, detail="이미 오늘 출근 처리되었습니다.")
         
+    now = get_kst_now()
+    ai_insight = analyze_commute_pattern(db, req.user_id, now)
+    
     new_record = Attendance(
         user_id=req.user_id,
         date=today_str,
-        check_in_time=get_kst_now(),
-        status="WORKING"
+        check_in_time=now.replace(tzinfo=None),
+        status="WORKING",
+        check_in_message=ai_insight # 💡 DB에 출근 AI 메시지 저장
     )
     db.add(new_record)
     db.commit()
@@ -191,11 +250,17 @@ def check_out(req: CheckOutRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail="이미 퇴근 처리되었습니다.")
         
     now = get_kst_now()
-    record.check_out_time = now
+    record.check_out_time = now.replace(tzinfo=None)
     record.status = "DONE"
     
-    time_diff = now - record.check_in_time.replace(tzinfo=pytz.timezone('Asia/Seoul'))
-    record.work_seconds = int(time_diff.total_seconds())
+    # 근무 시간 계산
+    time_diff = record.check_out_time - record.check_in_time
+    work_seconds = int(time_diff.total_seconds())
+    record.work_seconds = work_seconds
+    
+    # 💡 퇴근 AI 패턴 분석 및 DB 저장
+    checkout_insight = analyze_work_hours(db, record.user_id, work_seconds)
+    record.check_out_message = checkout_insight
     
     db.commit()
     db.refresh(record)
