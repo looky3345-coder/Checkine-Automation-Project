@@ -111,9 +111,11 @@ const handleGoogleLogin = async () => {
     if (response.ok) {
       alert(`${data.user_name}님, 구글 로그인 성공!`);
       console.log(data)
+      localStorage.setItem('user_id', data.user_id);
       authStore.login({
         name: data.user_name,
         email: data.email,
+        user_id : data.user_id,
         picture: user.photoURL // 구글 프로필 사진 저장
       });
       sessionStorage.setItem('token', idToken);

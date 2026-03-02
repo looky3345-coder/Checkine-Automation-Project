@@ -39,7 +39,7 @@ Base = declarative_base()
 # --- 데이터베이스 테이블 (모델) 정의 ---
 class User(Base):
     __tablename__ = "users"
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     uid = Column(String(100), unique=True, index=True) # 구글(Firebase) 고유 ID 저장용
     name = Column(String(50))
     email = Column(String(100), unique=True, index=True)

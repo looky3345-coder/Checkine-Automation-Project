@@ -149,7 +149,7 @@ const isLoading = ref(false);
 
 // 💡 추가된 상태: 로그인한 유저 ID와 생성된 출석체크 ID
 // 실제 환경에서는 로그인 후 localStorage 등에 저장된 값을 가져와야 합니다.
-const userId = ref(localStorage.getItem('user_id') || 1); // 임시로 1번 유저로 세팅
+const userId = ref(localStorage.getItem('user_id') || null);
 const attendanceId = ref(null); 
 
 // 상태 텍스트
@@ -288,6 +288,15 @@ const clockOut = async () => {
 
 // 라이프사이클 훅
 onMounted(() => {
+  const savedId = localStorage.getItem('user_id');
+  if (savedId) {
+    userId.value = parseInt(savedId); // 꺼낸 ID를 변수에 할당!
+    console.log("현재 로그인된 유저 ID:", userId.value);
+    fetchTodayStatus(); // 해당 유저의 오늘 기록 불러오기
+  } else {
+    alert("로그인이 필요합니다.");
+    router.push('/login');
+  }
   updateTime();
   timerInterval = setInterval(updateTime, 1000);
   fetchTodayStatus(); // 컴포넌트 마운트 시 오늘 상태 DB에서 불러오기
