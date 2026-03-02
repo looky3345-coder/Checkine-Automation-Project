@@ -14,6 +14,9 @@ from datetime import datetime
 import pytz
 from datetime import timedelta
 
+import google.generativeai as genai
+import os
+
 # ==========================================
 # 1. Firebase Admin 초기화
 # ==========================================
@@ -53,41 +56,58 @@ class Attendance(Base):
     check_in_message = Column(String(255), nullable=True)
     check_out_message = Column(String(255), nullable=True)
 
+# 💡 1. Gemini API 설정 (발급받은 API 키를 문자열 안에 넣어주세요)
+# 실제 서비스에서는 보안을 위해 꼭 .env 파일로 빼야 합니다!
+GEMINI_API_KEY = "AIzaSyA8pwd_frX0BpueSfdl34fCMr1jB3_7plE" 
+genai.configure(api_key=GEMINI_API_KEY)
+
+model = genai.GenerativeModel('gemini-2.5-flash-lite')
+
 # ==========================================
 #  AI 근태 패턴 분석 헬퍼 함수
 # ==========================================
 def analyze_commute_pattern(db: Session, user_id: int, current_time: datetime):
-    # 최근 5번의 출근 기록을 가져옵니다 (오늘 제외)
     past_records = db.query(Attendance).filter(
         Attendance.user_id == user_id,
         Attendance.date < current_time.strftime("%Y-%m-%d")
     ).order_by(Attendance.id.desc()).limit(5).all()
 
-    # 데이터가 부족할 때의 처리
     if len(past_records) < 3:
         return "아직 패턴을 분석하기엔 데이터가 부족해요. (최소 3일의 기록 필요)"
 
-    # 과거 출근 시간들을 '자정 기준 몇 분(minute)'인지로 환산하여 평균을 구합니다.
-    total_minutes = 0
-    for record in past_records:
-        minutes = record.check_in_time.hour * 60 + record.check_in_time.minute
-        total_minutes += minutes
-    
+    total_minutes = sum((record.check_in_time.hour * 60 + record.check_in_time.minute) for record in past_records)
     avg_minutes = total_minutes / len(past_records)
     current_minutes = current_time.hour * 60 + current_time.minute
-
-    # 패턴 비교 로직 (60분 이상 차이가 날 경우 이상 탐지)
     diff_minutes = current_minutes - avg_minutes
 
-    if diff_minutes >= 60:
-        return f"💡 평소 평균보다 {int(diff_minutes)}분 늦게 출근하셨네요. 혹시 오전 반차이신가요?"
-    elif diff_minutes <= -60:
-        return f"💡 평소 평균보다 {int(abs(diff_minutes))}분이나 일찍 오셨네요! 무리하지 마세요."
-    else:
-        return "✅ 늘 오시던 익숙한 시간에 출근하셨네요. 오늘도 화이팅!"
-    
+    day_of_week = current_time.strftime("%A") # 현재 요일 (예: Monday)
+
+    # 💡 LLM에게 지시할 프롬프트 (명령어) 작성
+    prompt = f"""
+    당신은 파이썬과 웹 개발을 즐기는 직원을 위한 센스 있고 유머러스한 사내 AI 비서입니다.
+    다음 출근 데이터를 바탕으로 직원에게 건넬 짧은 아침 인사말 1문장을 작성해주세요.
+
+    [상황 데이터]
+    - 오늘 요일: {day_of_week}
+    - 평소 평균 출근 시간과의 차이: {int(diff_minutes)}분 (양수면 늦게 옴, 음수면 일찍 옴, 0 근처면 정시 출근)
+
+    [규칙]
+    - 친근한 존댓말을 사용하고, 이모지를 1~2개 섞어주세요.
+    - 너무 로봇 같지 않게 사람처럼 자연스럽게 말해주세요.
+    - 요일(예: 월요병, 불금)이나 시간 차이를 재치 있게 언급해주세요.
+    - 응답은 오직 인사말 1문장만 출력하세요.
+    """
+
+    try:
+        # Gemini API 호출
+        response = model.generate_content(prompt)
+        return response.text.strip()
+    except Exception as e:
+        print("AI 생성 오류:", e)
+        # API 오류가 나더라도 서버가 뻗지 않도록 기본 메시지 반환
+        return "오늘도 활기찬 하루 보내세요! ✨"
+
 def analyze_work_hours(db: Session, user_id: int, current_work_seconds: int):
-    # 최근 5번의 퇴근(DONE) 기록을 가져옵니다
     past_records = db.query(Attendance).filter(
         Attendance.user_id == user_id,
         Attendance.status == "DONE"
@@ -96,20 +116,33 @@ def analyze_work_hours(db: Session, user_id: int, current_work_seconds: int):
     if len(past_records) < 3:
         return "아직 퇴근 패턴을 분석하기엔 데이터가 부족해요."
 
-    # 과거 평균 근무 시간(초) 계산
     total_seconds = sum((record.work_seconds or 0) for record in past_records)
     avg_seconds = total_seconds / len(past_records)
+    diff_minutes = (current_work_seconds - avg_seconds) / 60
+    
+    day_of_week = get_kst_now().strftime("%A")
 
-    # 차이 계산 (분 단위로 변환)
-    diff_seconds = current_work_seconds - avg_seconds
-    diff_minutes = diff_seconds / 60
+    # 💡 퇴근용 프롬프트 작성
+    prompt = f"""
+    당신은 직원의 워라밸을 챙겨주는 친절한 사내 AI 비서입니다.
+    다음 퇴근 데이터를 바탕으로 직원에게 건넬 짧은 퇴근 인사말 1문장을 작성해주세요.
 
-    if diff_minutes >= 60:
-        return f"🔥 평소보다 {int(diff_minutes)}분이나 더 일하셨네요! 오늘 정말 고생 많으셨습니다."
-    elif diff_minutes <= -60:
-        return f"🏃 평소보다 {int(abs(diff_minutes))}분 일찍 퇴근하시네요. 남은 하루 푹 쉬세요!"
-    else:
-        return "🌙 오늘도 평소처럼 알차게 근무하셨네요. 조심히 들어가세요!"
+    [상황 데이터]
+    - 오늘 요일: {day_of_week}
+    - 평소 평균 근무 시간과의 차이: {int(diff_minutes)}분 (양수면 야근/더 일함, 음수면 일찍 퇴근)
+
+    [규칙]
+    - 고생했다는 격려의 뉘앙스를 담아주세요.
+    - 야근을 했다면 푹 쉬라는 위로를, 일찍 퇴근한다면 남은 시간을 즐기라는 응원을 해주세요.
+    - 이모지를 1~2개 포함하고, 딱 1문장으로만 답해주세요.
+    """
+
+    try:
+        response = model.generate_content(prompt)
+        return response.text.strip()
+    except Exception as e:
+        print("AI 생성 오류:", e)
+        return "오늘 하루도 정말 고생 많으셨습니다! 조심히 들어가세요. 🌙"
 
 # 서버 켜질 때 DB에 테이블 자동 생성
 Base.metadata.create_all(bind=engine)
