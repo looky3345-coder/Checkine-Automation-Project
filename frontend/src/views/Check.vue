@@ -21,23 +21,38 @@
         <div class="flex gap-4 w-full max-w-md mt-4">
           <button 
             @click="clockIn" 
-            :disabled="status !== 'BEFORE_WORK'"
-            class="flex-1 py-4 rounded-xl font-bold text-lg transition-all"
-            :class="status === 'BEFORE_WORK' ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-md' : 'bg-zinc-100 text-zinc-400 cursor-not-allowed'"
+            :disabled="status !== 'BEFORE_WORK' || isLoading"
+            class="flex-1 py-4 rounded-xl font-bold text-lg transition-all flex items-center justify-center gap-2"
+            :class="status === 'BEFORE_WORK' && !isLoading ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-md' : 'bg-zinc-100 text-zinc-400 cursor-not-allowed'"
           >
-            출근하기
+            <Loader2 v-if="isLoading && status === 'BEFORE_WORK'" class="size-5 animate-spin" />
+            {{ isLoading && status === 'BEFORE_WORK' ? '분석 중...' : '출근하기' }}
           </button>
+          
           <button 
             @click="clockOut" 
-            :disabled="status !== 'WORKING'"
-            class="flex-1 py-4 rounded-xl font-bold text-lg transition-all"
-            :class="status === 'WORKING' ? 'bg-zinc-800 text-white hover:bg-zinc-900 shadow-md' : 'bg-zinc-100 text-zinc-400 cursor-not-allowed'"
+            :disabled="status !== 'WORKING' || isLoading"
+            class="flex-1 py-4 rounded-xl font-bold text-lg transition-all flex items-center justify-center gap-2"
+            :class="status === 'WORKING' && !isLoading ? 'bg-zinc-800 text-white hover:bg-zinc-900 shadow-md' : 'bg-zinc-100 text-zinc-400 cursor-not-allowed'"
           >
-            퇴근하기
+            <Loader2 v-if="isLoading && status === 'WORKING'" class="size-5 animate-spin" />
+            {{ isLoading && status === 'WORKING' ? '분석 중...' : '퇴근하기' }}
           </button>
         </div>
 
-        <div v-if="checkInAiMessage" class="w-full max-w-md mt-6 text-left animate-fade-in-up">
+        <div v-if="isLoading" class="w-full max-w-md mt-6 animate-pulse">
+          <div class="bg-zinc-50 border border-zinc-100 rounded-2xl p-5 flex items-center gap-4">
+            <div class="bg-zinc-200 p-2.5 rounded-xl shrink-0">
+              <Sparkles class="size-5 text-zinc-300" />
+            </div>
+            <div class="flex-1 space-y-2">
+              <div class="h-3 bg-zinc-200 rounded w-1/4"></div>
+              <div class="h-3 bg-zinc-200 rounded w-full"></div>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="checkInAiMessage && !isLoading" class="w-full max-w-md mt-6 text-left animate-fade-in-up">
           <div class="bg-indigo-50/80 border border-indigo-100 rounded-2xl p-5 shadow-sm relative overflow-hidden">
             <div class="absolute -right-4 -top-4 w-16 h-16 bg-indigo-200/50 rounded-full blur-xl"></div>
             <div class="relative z-10 flex items-start gap-4">
@@ -54,7 +69,7 @@
           </div>
         </div>
 
-        <div v-if="checkOutAiMessage" class="w-full max-w-md mt-4 text-left animate-fade-in-up" style="animation-delay: 100ms;">
+        <div v-if="checkOutAiMessage && !isLoading" class="w-full max-w-md mt-4 text-left animate-fade-in-up" style="animation-delay: 100ms;">
           <div class="bg-emerald-50/80 border border-emerald-100 rounded-2xl p-5 shadow-sm relative overflow-hidden">
             <div class="absolute -right-4 -top-4 w-16 h-16 bg-emerald-200/50 rounded-full blur-xl"></div>
             <div class="relative z-10 flex items-start gap-4">
@@ -112,7 +127,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { Wifi, User, Sparkles} from 'lucide-vue-next';
+import { Wifi, User, Sparkles, Loader2} from 'lucide-vue-next';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
 
@@ -130,6 +145,7 @@ let workTimerInterval = null;
 
 const checkInAiMessage = ref('');
 const checkOutAiMessage = ref('');
+const isLoading = ref(false);
 
 // 💡 추가된 상태: 로그인한 유저 ID와 생성된 출석체크 ID
 // 실제 환경에서는 로그인 후 localStorage 등에 저장된 값을 가져와야 합니다.
@@ -198,6 +214,7 @@ const fetchTodayStatus = async () => {
 // 2️⃣ 출근 액션 (POST 요청)
 const clockIn = async () => {
   try {
+    isLoading.value = true; // loading start
     const res = await fetch(`${API_BASE_URL}/api/attendance/check-in`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -225,6 +242,8 @@ const clockIn = async () => {
   } catch (error) {
     alert("출근 처리 중 오류가 발생했습니다.");
     console.error(error);
+  } finally {
+    isLoading.value = false;
   }
 };
 
@@ -236,6 +255,7 @@ const clockOut = async () => {
   }
 
   try {
+    isLoading.value = true;
     const res = await fetch(`${API_BASE_URL}/api/attendance/check-out`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -261,6 +281,8 @@ const clockOut = async () => {
   } catch (error) {
     alert("퇴근 처리 중 오류가 발생했습니다.");
     console.error(error);
+  } finally {
+    isLoading.value = false;
   }
 };
 
