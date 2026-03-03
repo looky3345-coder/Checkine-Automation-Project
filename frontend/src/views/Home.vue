@@ -42,7 +42,7 @@
                   <h1 class="text-3xl md:text-[2.5rem] font-bold text-zinc-900 tracking-tight leading-snug">
                     안녕하세요.<br/>
                     <span class="text-blue-600 font-extrabold">
-                      Ai with Check System
+                      Smart AI Engine, Checkine
                     </span>을 기획한 편동혁입니다.
                   </h1>
                 </div>

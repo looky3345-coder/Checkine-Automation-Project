@@ -8,12 +8,22 @@
   >
     <!-- 사이드바 헤더 (로고 섹션) -->
     <div class="flex items-center gap-3 px-4 h-[64px]">
-      <div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-zinc-900 text-white">
-        <Building class="size-4" />
+      <div 
+        :class="[
+          'flex shrink-0 items-center justify-center rounded-lg overflow-hidden transition-all duration-300',
+          isOpen ? 'size-10' : 'size-9'
+        ]"
+      >
+        <img 
+          src="@/assets/logo-checkine.png" 
+          alt="Checkine Logo"
+          class="size-full object-cover scale-125 transition-transform duration-300" 
+        />
       </div>
-      <div v-if="isOpen" class="flex flex-col overflow-hidden">
-        <span class="text-sm font-bold text-zinc-900 leading-tight">Check System</span>
-        <span class="text-xs text-zinc-500 leading-tight">v1.0.0 beta </span>
+
+      <div v-if="isOpen" class="flex flex-col overflow-hidden animate-in fade-in duration-500">
+        <span class="text-sm font-black text-zinc-900 leading-tight tracking-tighter">Checkine</span>
+        <span class="text-[10px] text-blue-600 font-bold leading-tight uppercase tracking-widest">AI Engine</span>
       </div>
     </div>
 
@@ -93,7 +103,7 @@
 </template>
 
 <script setup> 
-import { Home, User, Building } from "lucide-vue-next";
+import { Home, User, Building , Sparkles} from "lucide-vue-next";
 import { computed } from "vue";
 import { useAuthStore} from "@/stores/auth";
 defineProps(['isOpen', 'activeItem', 'navItems', 'accountItems']);

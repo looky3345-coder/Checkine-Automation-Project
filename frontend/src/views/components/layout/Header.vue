@@ -10,7 +10,9 @@
     
     <div class="h-6 w-[1px] bg-zinc-200" />
     
-    <h1 class="text-sm font-bold text-zinc-900 tracking-tight">{{ activeTitle }}</h1>
+    <h1 class="text-sm font-extrabold text-zinc-900 tracking-tight uppercase">
+  {{ activeTitle === 'Home' ? 'Dashboard' : activeTitle }}
+</h1>
   </header>
 </template>
 
