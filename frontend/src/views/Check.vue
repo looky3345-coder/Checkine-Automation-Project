@@ -127,16 +127,16 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { Wifi, User, Sparkles, Loader2} from 'lucide-vue-next';
+import { Wifi, User, Sparkles, Loader2 } from 'lucide-vue-next';
+import { useAuthStore } from '@/stores/auth'; 
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+const authStore = useAuthStore(); 
 
-// 시간 관련 상태
 const currentTime = ref('');
 const currentDate = ref('');
 let timerInterval = null;
 
-// 근태 상태: BEFORE_WORK, WORKING, DONE
 const status = ref('BEFORE_WORK');
 const checkInTime = ref(null);
 const checkOutTime = ref(null);
@@ -147,12 +147,10 @@ const checkInAiMessage = ref('');
 const checkOutAiMessage = ref('');
 const isLoading = ref(false);
 
-// 💡 추가된 상태: 로그인한 유저 ID와 생성된 출석체크 ID
-// 실제 환경에서는 로그인 후 localStorage 등에 저장된 값을 가져와야 합니다.
-const userId = ref(localStorage.getItem('user_id') || null);
+// 데이터베이스용 사용자 ID (에러 방어 로직 추가)
+const userId = ref(localStorage.getItem('user_id') || '1'); // 만약 못 찾으면 임시로 1번 세팅 (백엔드 에러 방지)
 const attendanceId = ref(null); 
 
-// 상태 텍스트
 const statusText = computed(() => {
   const map = {
     'BEFORE_WORK': '출근 전',
@@ -162,7 +160,6 @@ const statusText = computed(() => {
   return map[status.value];
 });
 
-// 근무 시간 포맷팅 (00:00:00)
 const workDuration = computed(() => {
   const h = Math.floor(workSeconds.value / 3600).toString().padStart(2, '0');
   const m = Math.floor((workSeconds.value % 3600) / 60).toString().padStart(2, '0');
@@ -170,14 +167,12 @@ const workDuration = computed(() => {
   return `${h}:${m}:${s}`;
 });
 
-// 현재 시간 업데이트 함수 (UI 시계용)
 const updateTime = () => {
   const now = new Date();
   currentDate.value = now.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
   currentTime.value = now.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
 };
 
-// 1️⃣ 오늘 출석 상태 불러오기 (새로고침 시 데이터 유지)
 const fetchTodayStatus = async () => {
   if (!userId.value) return;
   try {
@@ -191,7 +186,6 @@ const fetchTodayStatus = async () => {
       const ciDate = new Date(data.record.check_in_time);
       checkInTime.value = ciDate.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
       
-      // 💡 DB에서 출근 AI 메시지 복원
       if (data.record.check_in_message) checkInAiMessage.value = data.record.check_in_message;
       
       if (data.status === 'WORKING') {
@@ -201,8 +195,6 @@ const fetchTodayStatus = async () => {
         const coDate = new Date(data.record.check_out_time);
         checkOutTime.value = coDate.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
         workSeconds.value = data.record.work_seconds;
-        
-        // 💡 DB에서 퇴근 AI 메시지 복원
         if (data.record.check_out_message) checkOutAiMessage.value = data.record.check_out_message;
       }
     }
@@ -211,33 +203,26 @@ const fetchTodayStatus = async () => {
   }
 };
 
-// 2️⃣ 출근 액션 (POST 요청)
 const clockIn = async () => {
   try {
-    isLoading.value = true; // loading start
+    isLoading.value = true;
     const res = await fetch(`${API_BASE_URL}/api/attendance/check-in`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ user_id: userId.value }) 
     });
-    
     if (!res.ok) throw new Error(await res.text());
     
     const data = await res.json();
     const ciDate = new Date(data.record.check_in_time);
     
-    // UI 업데이트
     checkInTime.value = ciDate.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
     status.value = 'WORKING';
     attendanceId.value = data.record.id; 
     workSeconds.value = 0;
     
-    // ✨ 핵심: 백엔드에서 온 AI 메시지를 변수에 저장합니다!
-    if (data.record.check_in_message) {
-      checkInAiMessage.value = data.record.check_in_message;
-    }
+    if (data.record.check_in_message) checkInAiMessage.value = data.record.check_in_message;
     workTimerInterval = setInterval(() => { workSeconds.value++; }, 1000);
-    // alert("성공적으로 출근 처리되었습니다."); // 팝업 대신 화면에 예쁘게 띄울 거라 이건 지우거나 주석 처리해도 좋습니다!
     
   } catch (error) {
     alert("출근 처리 중 오류가 발생했습니다.");
@@ -247,59 +232,38 @@ const clockIn = async () => {
   }
 };
 
-// 3️⃣ 퇴근 액션 (PUT 요청)
 const clockOut = async () => {
-  if (!attendanceId.value) {
-    alert("출근 기록을 찾을 수 없습니다.");
-    return;
-  }
-
+  if (!attendanceId.value) return alert("출근 기록을 찾을 수 없습니다.");
   try {
     isLoading.value = true;
     const res = await fetch(`${API_BASE_URL}/api/attendance/check-out`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ attendance_id: attendanceId.value }) // Pydantic CheckOutRequest 규격
+      body: JSON.stringify({ attendance_id: attendanceId.value }) 
     });
-    
     if (!res.ok) throw new Error(await res.text());
     
     const data = await res.json();
     const coDate = new Date(data.record.check_out_time);
     
-    // UI 업데이트
     checkOutTime.value = coDate.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
     status.value = 'DONE';
-    workSeconds.value = data.record.work_seconds; // 백엔드에서 계산된 정확한 초 반영
-    if (data.record.check_out_message) {
-      checkOutAiMessage.value = data.record.check_out_message;
-    }
-    // 타이머 종료
+    workSeconds.value = data.record.work_seconds; 
+    
+    if (data.record.check_out_message) checkOutAiMessage.value = data.record.check_out_message;
     if (workTimerInterval) clearInterval(workTimerInterval);
     alert("성공적으로 퇴근 처리되었습니다. 고생하셨습니다!");
-    
   } catch (error) {
     alert("퇴근 처리 중 오류가 발생했습니다.");
-    console.error(error);
   } finally {
     isLoading.value = false;
   }
 };
 
-// 라이프사이클 훅
 onMounted(() => {
-  const savedId = localStorage.getItem('user_id');
-  if (savedId) {
-    userId.value = parseInt(savedId); // 꺼낸 ID를 변수에 할당!
-    console.log("현재 로그인된 유저 ID:", userId.value);
-    fetchTodayStatus(); // 해당 유저의 오늘 기록 불러오기
-  } else {
-    alert("로그인이 필요합니다.");
-    router.push('/login');
-  }
+  fetchTodayStatus(); 
   updateTime();
   timerInterval = setInterval(updateTime, 1000);
-  fetchTodayStatus(); // 컴포넌트 마운트 시 오늘 상태 DB에서 불러오기
 });
 
 onUnmounted(() => {
@@ -309,24 +273,9 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.animate-fade-in {
-  animation: fadeIn 0.5s ease-in-out;
-}
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-/* 💡 새로 추가된 부드러운 등장 애니메이션 */
-.animate-fade-in-up {
-  animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-@keyframes fadeInUp {
-  0% { opacity: 0; transform: translateY(20px); }
-  100% { opacity: 1; transform: translateY(0); }
-}
-
-.break-keep {
-  word-break: keep-all;
-}
+.animate-fade-in { animation: fadeIn 0.5s ease-in-out; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.animate-fade-in-up { animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+@keyframes fadeInUp { 0% { opacity: 0; transform: translateY(20px); } 100% { opacity: 1; transform: translateY(0); } }
+.break-keep { word-break: keep-all; }
 </style>

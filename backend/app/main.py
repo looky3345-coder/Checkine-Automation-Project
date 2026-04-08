@@ -67,43 +67,59 @@ model = genai.GenerativeModel('gemini-2.5-flash-lite')
 #  AI 근태 패턴 분석 헬퍼 함수
 # ==========================================
 def analyze_commute_pattern(db: Session, user_id: int, current_time: datetime):
+    # 1. 과거 5일치 데이터 가져오기
     past_records = db.query(Attendance).filter(
         Attendance.user_id == user_id,
         Attendance.date < current_time.strftime("%Y-%m-%d")
-    ).order_by(Attendance.id.desc()).limit(5).all()
+    ).order_by(Attendance.date.desc()).limit(5).all()
 
     if len(past_records) < 3:
         return "아직 패턴을 분석하기엔 데이터가 부족해요. (최소 3일의 기록 필요)"
 
+    # 2. 평균 출근 시간 계산
     total_minutes = sum((record.check_in_time.hour * 60 + record.check_in_time.minute) for record in past_records)
     avg_minutes = total_minutes / len(past_records)
     current_minutes = current_time.hour * 60 + current_time.minute
     diff_minutes = current_minutes - avg_minutes
 
-    day_of_week = current_time.strftime("%A") # 현재 요일 (예: Monday)
+    # 3. 💡 [핵심 추가] 바로 어제의 데이터 분석
+    yesterday_record = past_records[0] # 내림차순 정렬이므로 0번 인덱스가 가장 최근(어제)
+    yesterday_context = "특이사항 없음"
+    
+    if yesterday_record.check_out_time:
+        # 어제 저녁 8시(20시) 이후에 퇴근했다면 야근으로 간주
+        if yesterday_record.check_out_time.hour >= 20:
+            yesterday_context = f"어제 밤 {yesterday_record.check_out_time.hour}시 넘어서 야근함"
+        elif yesterday_record.work_seconds and yesterday_record.work_seconds > (9 * 3600):
+            yesterday_context = "어제 9시간 이상 길게 근무함"
+        else:
+            yesterday_context = "어제 정상적으로 칼퇴근함"
 
-    # 💡 LLM에게 지시할 프롬프트 (명령어) 작성
+    day_of_week = current_time.strftime("%A")
+
+    # 4. 💡 더 정교해진 시스템 프롬프트
     prompt = f"""
-    당신은 스마트한 AI 출퇴근 비서 'Checkine(체킨)'입니다.
-    당신의 임무는 직원의 출근 패턴을 분석하여 아주 재치 있고 기분 좋은 아침 인사를 건네는 것입니다.
+    너는 개발팀의 멘탈 케어를 담당하는 유머러스하고 다정한 AI 매니저 'Checkine'이야.
+    딱딱한 보고서 어투는 절대 금지! 1~2문장의 가벼운 대화체로, 이모지를 꼭 섞어서 말해줘.
+    파이썬 개발자나 IT 직군이 공감할 만한 기술적 비유(빌드, 배포, 버그, 캐시 등)를 섞어주면 완벽해.
 
-    [상황 데이터]
+    [현재 유저 상태]
     - 오늘 요일: {day_of_week}
-    - 평소보다 {int(diff_minutes)}분 차이 발생
+    - 평소보다 {int(diff_minutes)}분 {'늦게' if diff_minutes > 0 else '일찍'} 출근함.
+    - 어제 상태: {yesterday_context}
 
-    [가이드라인]
-    - 본인을 'Checkine'이라고 부르며 대화를 시작해도 좋습니다.
-    - 파이썬 개발자나 IT 직군이 좋아할 만한 기술적 비유를 섞어주세요. (예: "엔진 예열 완료", "빌드 성공")
-    - 응답은 반드시 1문장의 친절한 존댓말로, 이모지를 포함해 작성하세요.
+    [반응 가이드라인]
+    1. 어제 야근했는데 오늘 일찍 왔다면: 체력을 걱정하며 무리하지 말라는 따뜻한 격려 (예: "밤늦게까지 빌드하시더니 일찍 오셨네요! 오늘은 메모리 누수 조심하세요 ☕")
+    2. 평소보다 매우 일찍 왔다면: 극찬과 함께 열정을 칭찬
+    3. 월요일이라면: 한 주의 시작을 응원하는 긍정적인 메시지
+    4. 어제 칼퇴하고 오늘 정시에 왔다면: 안정적인 리듬을 칭찬
     """
 
     try:
-        # Gemini API 호출
         response = model.generate_content(prompt)
         return response.text.strip()
     except Exception as e:
         print("AI 생성 오류:", e)
-        # API 오류가 나더라도 서버가 뻗지 않도록 기본 메시지 반환
         return "오늘도 활기찬 하루 보내세요! ✨"
 
 def analyze_work_hours(db: Session, user_id: int, current_work_seconds: int):

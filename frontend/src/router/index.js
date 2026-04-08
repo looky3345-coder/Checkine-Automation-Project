@@ -1,15 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import LoginView from '../views/Login.vue'
-import HomeView from '../views/Home.vue'
+import HomeView from '../views/Home.vue' // 메인 뷰 하나만 가져옵니다.
 
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    {
-      path: '/login',
-      name: 'login',
-      component: LoginView
-    },
     {
       path: '/',
       name: 'home',
@@ -17,16 +11,8 @@ const router = createRouter({
     }
   ]
 })
-router.beforeEach((to, from, next) => {
 
-  const token = sessionStorage.getItem('token');
-
-  if (to.name !== 'login' && !token) {
-    alert('로그인이 필요한 서비스입니다.');
-    next({ name: 'login' }); // 로그인 페이지로 강제 이동
-  } else {
-    next(); // 로그인 시 통과
-  }
-});
+// 기존의 router.beforeEach 부분은 완전히 삭제합니다. 
+// 이제 라우터가 아닌, HomeView 컴포넌트가 Pinia 상태를 보고 화면을 직접 통제합니다.
 
 export default router

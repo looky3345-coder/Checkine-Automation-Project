@@ -38,13 +38,11 @@
 
 <script setup>
 import { ref } from 'vue';
-import { useRouter } from 'vue-router';
 import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
 import { setPersistence, browserSessionPersistence } from "firebase/auth";
-import { auth } from '../firebase'; // 본인의 firebase.js 경로 확인!
-import { useAuthStore } from '../stores/auth'; // 1. Pinia 스토어 임포트
+import { auth } from '../firebase'; 
+import { useAuthStore } from '../stores/auth'; 
 
-const router = useRouter();
 const authStore = useAuthStore();
 
 // 상태 저장 변수
@@ -69,14 +67,15 @@ const handleLogin = async () => {
 
     if (response.ok) {
       alert(data.message);
+      
+      sessionStorage.setItem('token', data.token);
+      
+      // Pinia 상태 업데이트 (화면 즉시 전환)
       authStore.login({
         name: data.user_name || username.value,
         email: data.user_email || '',
-        picture: null // 일반 로그인은 사진이 없을 수 있음
+        picture: null 
       });
-      // 토큰 저장 후 메인 페이지로 이동
-      sessionStorage.setItem('token', data.token);
-      router.push('/'); 
     } else {
       errorMessage.value = data.detail;
     }
@@ -93,13 +92,10 @@ const handleGoogleLogin = async () => {
   try {
     await setPersistence(auth, browserSessionPersistence);
 
-    // 1) 구글 로그인 팝업 띄우기
     const result = await signInWithPopup(auth, provider);
     const user = result.user;
-    // 2) 구글이 발급한 ID Token 꺼내기
     const idToken = await result.user.getIdToken();
     
-    // 3) 백엔드(FastAPI)로 토큰 전송하여 검증
     const response = await fetch('http://localhost:8000/api/auth/google', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -110,17 +106,17 @@ const handleGoogleLogin = async () => {
 
     if (response.ok) {
       alert(`${data.user_name}님, 구글 로그인 성공!`);
-      console.log(data)
+      
       localStorage.setItem('user_id', data.user_id);
+      sessionStorage.setItem('token', idToken);
+      
+      // Pinia 상태 업데이트 (화면 즉시 전환)
       authStore.login({
         name: data.user_name,
         email: data.email,
         user_id : data.user_id,
-        picture: user.photoURL // 구글 프로필 사진 저장
+        picture: user.photoURL 
       });
-      sessionStorage.setItem('token', idToken);
-      
-      router.push('/'); // 메인 페이지로 이동
     } else {
       errorMessage.value = "구글 인증 실패: " + data.detail;
     }
@@ -132,17 +128,15 @@ const handleGoogleLogin = async () => {
 </script>
 
 <style scoped>
-/* 화면 전체 배경 */
 .login-wrapper {
   display: flex;
   justify-content: center;
   align-items: center;
-  height: 100vh;
-  background-color: #f4f7f6;
-  font-family: 'Pretendard', sans-serif;
+  height: 100vh; /* ❌ 이거 지우거나 100%로 변경하세요! */
+  width: 100%;   /* 💡 이거 추가 */
+  /* background-color: #f4f7f6; 원래 배경색 지우면 더 깔끔하게 녹아듭니다 */
 }
 
-/* 로그인 박스 */
 .login-container {
   background-color: white;
   padding: 40px;
@@ -158,7 +152,6 @@ h2 {
   color: #333;
 }
 
-/* 입력 필드 */
 .input-group {
   margin-bottom: 20px;
 }
@@ -182,7 +175,6 @@ h2 {
   outline: none;
 }
 
-/* 일반 로그인 버튼 */
 .login-btn {
   width: 100%;
   padding: 14px;
@@ -199,7 +191,6 @@ h2 {
   background-color: #0056b3;
 }
 
-/* 에러 메시지 */
 .error-msg {
   color: #ff4d4f;
   text-align: center;
@@ -214,7 +205,6 @@ h2 {
   font-size: 13px;
   position: relative;
 }
-/* 구분선 디자인 (선 - 또는 - 선) */
 .divider::before,
 .divider::after {
   content: "";
@@ -231,7 +221,7 @@ h2 {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 10px; /* 로고와 글자 사이 간격 */
+  gap: 10px;
   width: 100%;
   padding: 12px;
   background-color: #fff;
@@ -256,7 +246,6 @@ h2 {
   transition: opacity 0.5s ease, transform 0.5s ease;
 }
 
-/* 에러 메시지 fade 처리 */
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
