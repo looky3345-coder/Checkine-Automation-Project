@@ -1,8 +1,8 @@
-from fastapi import FastAPI, HTTPException, Depends
+from fastapi import FastAPI, HTTPException, Depends, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import urllib.parse
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, func
 # 💡 Firebase Admin 모듈
 import firebase_admin
 from firebase_admin import credentials, auth
@@ -313,3 +313,87 @@ def check_out(req: CheckOutRequest, db: Session = Depends(get_db)):
     db.refresh(record)
     
     return {"message": "퇴근 처리되었습니다.", "record": record}
+
+# ==========================================
+# 7. API 라우터 (캘린더 조회 파트)
+# ==========================================
+@app.get("/api/attendance/calendar/{user_id}")
+def get_monthly_calendar(
+    user_id: int, 
+    year: str = Query(..., description="연도 (예: 2026)"), 
+    month: str = Query(..., description="월 (예: 04)"), 
+    db: Session = Depends(get_db)
+):
+    # 검색할 날짜 접두사 만들기 (예: "2026-04")
+    year_month = f"{year}-{month}"
+    
+    # 해당 유저의 특정 연-월에 해당하는 모든 기록 가져오기
+    records = db.query(Attendance).filter(
+        Attendance.user_id == user_id,
+        Attendance.date.startswith(year_month)
+    ).order_by(Attendance.date.asc()).all()
+    
+    # 프론트엔드에서 달력을 그리기 편하게 가공해서 보내주기
+    calendar_data = []
+    for r in records:
+        calendar_data.append({
+            "id": r.id,
+            "date": r.date,
+            "status": r.status,
+            # 시간을 보기 좋게 시:분 형태로 자르기
+            "check_in_time": r.check_in_time.strftime("%H:%M") if r.check_in_time else None,
+            "check_out_time": r.check_out_time.strftime("%H:%M") if r.check_out_time else None,
+            "check_in_message": r.check_in_message,
+            "check_out_message": r.check_out_message
+        })
+        
+    return {
+        "year": year,
+        "month": month,
+        "total_days": len(records),
+        "records": calendar_data
+    }
+
+@app.get("/api/attendance/stats/{user_id}")
+def get_user_stats(user_id: int, db: Session = Depends(get_db)):
+    today = get_kst_now()
+    first_day_of_month = today.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    
+    # 1. 이번 달 모든 기록 가져오기
+    records = db.query(Attendance).filter(
+        Attendance.user_id == user_id,
+        Attendance.check_in_time >= first_day_of_month
+    ).all()
+
+    if not records:
+        return {"has_data": False}
+
+    # 2. 통계 계산
+    total_days = len(records)
+    total_seconds = sum(r.work_seconds for r in records if r.work_seconds)
+    
+    # 평균 출근 시간 계산 (초 단위로 변환 후 평균 내고 다시 시:분으로)
+    check_in_minutes = [(r.check_in_time.hour * 60 + r.check_in_time.minute) for r in records]
+    avg_check_in_min = sum(check_in_minutes) / total_days
+    avg_check_in_str = f"{int(avg_check_in_min // 60):02d}:{int(avg_check_in_min % 60):02d}"
+
+    # 최근 7일간의 근무 시간 (차트용)
+    recent_7_days = db.query(Attendance).filter(
+        Attendance.user_id == user_id
+    ).order_by(Attendance.date.desc()).limit(7).all()
+    
+    chart_data = [
+        {"date": r.date[5:], "hours": round(r.work_seconds / 3600, 1)} 
+        for r in reversed(recent_7_days)
+    ]
+
+    return {
+        "has_data": True,
+        "summary": {
+            "total_days": total_days,
+            "avg_check_in": avg_check_in_str,
+            "total_work_hours": round(total_seconds / 3600, 1),
+            "avg_work_hours": round((total_seconds / total_days) / 3600, 1)
+        },
+        "chart_data": chart_data
+    }

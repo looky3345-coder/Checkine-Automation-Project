@@ -148,7 +148,7 @@ const checkOutAiMessage = ref('');
 const isLoading = ref(false);
 
 // 데이터베이스용 사용자 ID (에러 방어 로직 추가)
-const userId = ref(localStorage.getItem('user_id') || '1'); // 만약 못 찾으면 임시로 1번 세팅 (백엔드 에러 방지)
+const userId = ref(localStorage.getItem('user_id'));
 const attendanceId = ref(null); 
 
 const statusText = computed(() => {
