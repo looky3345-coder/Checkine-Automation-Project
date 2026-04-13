@@ -158,6 +158,34 @@ def analyze_work_hours(db: Session, user_id: int, current_work_seconds: int):
         print("AI 생성 오류:", e)
         return "오늘 하루도 정말 고생 많으셨습니다! 조심히 들어가세요. 🌙"
 
+def analyze_monthly_stats(total_days: int, avg_check_in: str, avg_work_hours: float, chart_data: list):
+    # 차트 데이터에서 근무 시간만 추출 (예: [8.5, 9.2, 10.1])
+    recent_hours = [d["hours"] for d in chart_data]
+    
+    prompt = f"""
+    너는 개발팀의 멘탈과 근태를 케어하는 다정한 AI 매니저 'Checkine'이야.
+    유저의 이번 달 전체 근태 통계를 바탕으로 종합 리포트(조언)를 2~3문장으로 작성해줘.
+    IT 업계 용어(리팩토링, 최적화, 런타임, 오버클럭 등)를 센스있게 활용해줘.
+
+    [통계 데이터]
+    - 이번 달 출석 일수: {total_days}일
+    - 평균 출근 시간: {avg_check_in}
+    - 일평균 근무 시간: {avg_work_hours}시간
+    - 최근 일별 근무 시간 트렌드: {recent_hours}
+
+    [가이드라인]
+    1. 일평균 근무가 9시간이 넘거나 최근 트렌드가 상승세(야근 증가)라면 번아웃을 경고하며 '시스템 강제 종료'를 권장해.
+    2. 출근 시간이 일정하다면 "안정적인 런타임"이나 "캐시 히트율이 높다" 같은 표현으로 칭찬해.
+    3. 친근하고 따뜻한 존댓말을 사용하고, 이모지를 적절히 섞어줘.
+    """
+    
+    try:
+        response = model.generate_content(prompt)
+        return response.text.strip()
+    except Exception as e:
+        print("AI 통계 리포트 생성 오류:", e)
+        return "현재 데이터를 열심히 분석하고 있습니다. 오늘도 안정적인 하루 보내세요! ✨"
+
 # 서버 켜질 때 DB에 테이블 자동 생성
 Base.metadata.create_all(bind=engine)
 
@@ -371,13 +399,12 @@ def get_user_stats(user_id: int, db: Session = Depends(get_db)):
     # 2. 통계 계산
     total_days = len(records)
     total_seconds = sum(r.work_seconds for r in records if r.work_seconds)
+    avg_work_hours = round((total_seconds / total_days) / 3600, 1) if total_days > 0 else 0
     
-    # 평균 출근 시간 계산 (초 단위로 변환 후 평균 내고 다시 시:분으로)
     check_in_minutes = [(r.check_in_time.hour * 60 + r.check_in_time.minute) for r in records]
     avg_check_in_min = sum(check_in_minutes) / total_days
     avg_check_in_str = f"{int(avg_check_in_min // 60):02d}:{int(avg_check_in_min % 60):02d}"
 
-    # 최근 7일간의 근무 시간 (차트용)
     recent_7_days = db.query(Attendance).filter(
         Attendance.user_id == user_id
     ).order_by(Attendance.date.desc()).limit(7).all()
@@ -387,13 +414,17 @@ def get_user_stats(user_id: int, db: Session = Depends(get_db)):
         for r in reversed(recent_7_days)
     ]
 
+    # 💡 [핵심 추가] AI에게 통계 데이터를 던져서 맞춤형 리포트 생성!
+    ai_report_text = analyze_monthly_stats(total_days, avg_check_in_str, avg_work_hours, chart_data)
+
     return {
         "has_data": True,
         "summary": {
             "total_days": total_days,
             "avg_check_in": avg_check_in_str,
             "total_work_hours": round(total_seconds / 3600, 1),
-            "avg_work_hours": round((total_seconds / total_days) / 3600, 1)
+            "avg_work_hours": avg_work_hours
         },
-        "chart_data": chart_data
+        "chart_data": chart_data,
+        "ai_report": ai_report_text # 💡 응답에 추가
     }

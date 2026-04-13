@@ -31,7 +31,7 @@
         </div>
       </div>
 
-      <div class="bg-indigo-50 border border-indigo-100 rounded-3xl p-8 shadow-sm relative overflow-hidden flex flex-col justify-center">
+      <div class="bg-indigo-50 border border-indigo-100 rounded-3xl p-8 shadow-sm relative overflow-hidden flex flex-col justify-center min-h-[300px]">
         <Sparkles class="absolute top-6 right-6 size-10 text-indigo-200 opacity-50" />
         
         <h3 class="text-lg font-bold text-indigo-900 mb-4 flex items-center gap-2 z-10">
@@ -39,15 +39,19 @@
           AI 종합 리포트
         </h3>
         
-        <p class="text-[0.95rem] text-indigo-800 leading-relaxed font-medium break-keep z-10">
-          "최근 3일간 평균적으로 9시 이전에 출근하며 아주 안정적인 리듬을 보여주고 있습니다. 특히 둘째 날 야근 후에도 페이스를 잃지 않는 모습이 인상적입니다! 주말에는 시스템을 셧다운하고 충분한 휴식을 취하시길 권장합니다."
+        <div v-if="!stats?.ai_report" class="flex-1 flex flex-col items-center justify-center space-y-3 z-10 animate-pulse my-4">
+           <div class="size-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></div>
+           <p class="text-sm font-bold text-indigo-400">데이터 기반 종합 분석 중...</p>
+        </div>
+
+        <p v-else class="text-[0.95rem] text-indigo-800 leading-relaxed font-medium break-keep z-10 animate-fade-in-up">
+          "{{ stats.ai_report }}"
         </p>
         
-        <button class="mt-8 w-full py-3 bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-sm font-bold transition-all z-10 shadow-sm">
+        <button class="mt-auto w-full py-3 bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-sm font-bold transition-all z-10 shadow-sm">
           상세 분석 리포트 다운로드
         </button>
       </div>
-
     </div>
   </div>
 </template>
