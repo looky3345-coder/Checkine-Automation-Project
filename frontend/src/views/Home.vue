@@ -21,8 +21,8 @@
       <main class="flex-1 overflow-y-auto p-6 space-y-6">
         
         <div v-if="activeItem === 'Home'" class="flex flex-col items-center justify-center min-h-[75vh] p-4">
-           <h1 class="text-3xl font-bold">Smart AI Engine, Checkine</h1>
-           <p>프로젝트 소개글...</p>
+           <h1 class="text-3xl font-bold text-zinc-800">Smart AI Engine, Checkine</h1>
+           <p class="mt-2 text-zinc-500">프로젝트 소개글...</p>
         </div>
 
         <div v-else-if="activeItem === 'Login'" class="flex items-center justify-center min-h-[75vh]">
@@ -30,55 +30,69 @@
         </div>
 
         <div v-else-if="activeItem === 'Check'" class="h-full">
-  
-  <CheckView v-if="authStore.isLoggedIn" />
-  
-  <div v-else class="flex flex-col items-center justify-center h-full text-zinc-500 gap-5 min-h-[60vh] animate-fade-in-up">
-    <div class="bg-zinc-50 p-5 rounded-full border border-zinc-100 shadow-sm">
-      <Clock class="size-12 text-zinc-400" />
-    </div>
-    <div class="text-center space-y-1">
-      <h3 class="text-xl font-bold text-zinc-800">로그인이 필요합니다</h3>
-      <p class="text-[0.95rem] text-zinc-500">AI 근태 관리 기능을 사용하시려면 먼저 로그인해주세요.</p>
-    </div>
-    <button 
-  @click="activeItem = 'Login'" 
-  class="mt-2 mx-auto px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-sm flex items-center justify-center"
->
-    
-로그인하러 가기
-    </button>
-  </div>
-  
-</div>
+          <CheckView v-if="authStore.isLoggedIn" />
+          <div v-else class="flex flex-col items-center justify-center h-full text-zinc-500 gap-5 min-h-[60vh] animate-fade-in-up">
+            <div class="bg-zinc-50 p-5 rounded-full border border-zinc-100 shadow-sm">
+              <Clock class="size-12 text-zinc-400" />
+            </div>
+            <div class="text-center space-y-1">
+              <h3 class="text-xl font-bold text-zinc-800">로그인이 필요합니다</h3>
+              <p class="text-[0.95rem] text-zinc-500">AI 근태 관리 기능을 사용하시려면 먼저 로그인해주세요.</p>
+            </div>
+            <button @click="activeItem = 'Login'" class="mt-2 mx-auto px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-sm flex items-center justify-center">
+              로그인하러 가기
+            </button>
+          </div>
+        </div>
 
-<CalendarView v-else-if="activeItem === 'Calendar'" />
+        <CalendarView v-else-if="activeItem === 'Calendar'" />
 
-<div v-else-if="activeItem === 'Analytics'" class="h-full">
-  <AnalyticsView v-if="authStore.isLoggedIn" />
-  
-  <div v-else class="flex flex-col items-center justify-center h-full text-zinc-500 gap-5 min-h-[60vh] animate-fade-in-up">
-    <div class="bg-zinc-50 p-5 rounded-full border border-zinc-100 shadow-sm">
-      <BarChart3 class="size-12 text-zinc-400" />
-    </div>
-    <div class="text-center space-y-1">
-      <h3 class="text-xl font-bold text-zinc-800">로그인이 필요합니다</h3>
-      <p class="text-[0.95rem] text-zinc-500">통계 대시보드를 보시려면 먼저 로그인해주세요.</p>
-    </div>
-    <button 
-      @click="activeItem = 'Login'" 
-      class="mt-2 mx-auto px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-sm flex items-center justify-center"
-    >
-      로그인하러 가기
-    </button>
-  </div>
-</div>
-<div v-else-if="activeItem === 'Users'">
-  <h2 class="text-2xl font-bold text-zinc-800">Users Management</h2>
-</div>
+        <div v-else-if="activeItem === 'Analytics'" class="h-full">
+          <AnalyticsView v-if="authStore.isLoggedIn" />
+          <div v-else class="flex flex-col items-center justify-center h-full text-zinc-500 gap-5 min-h-[60vh] animate-fade-in-up">
+            <div class="bg-zinc-50 p-5 rounded-full border border-zinc-100 shadow-sm">
+              <BarChart3 class="size-12 text-zinc-400" />
+            </div>
+            <div class="text-center space-y-1">
+              <h3 class="text-xl font-bold text-zinc-800">로그인이 필요합니다</h3>
+              <p class="text-[0.95rem] text-zinc-500">통계 대시보드를 보시려면 먼저 로그인해주세요.</p>
+            </div>
+            <button @click="activeItem = 'Login'" class="mt-2 mx-auto px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-sm flex items-center justify-center">
+              로그인하러 가기
+            </button>
+          </div>
+        </div>
 
-        <div v-else-if="activeItem === 'Users'">
-          <h2 class="text-2xl font-bold text-zinc-800">Users Management</h2>
+        <div v-else-if="activeItem === 'Users'" class="h-full">
+          
+          <div v-if="!authStore.isLoggedIn" class="flex flex-col items-center justify-center h-full text-zinc-500 gap-5 min-h-[60vh] animate-fade-in-up">
+            <div class="bg-zinc-50 p-5 rounded-full border border-zinc-100 shadow-sm">
+              <Users class="size-12 text-zinc-400" />
+            </div>
+            <div class="text-center space-y-1">
+              <h3 class="text-xl font-bold text-zinc-800">로그인이 필요합니다</h3>
+              <p class="text-[0.95rem] text-zinc-500">팀원 관리 메뉴를 보시려면 먼저 로그인해주세요.</p>
+            </div>
+            <button @click="activeItem = 'Login'" class="mt-2 mx-auto px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-sm">
+              로그인하러 가기
+            </button>
+          </div>
+
+          <div v-else-if="!authStore.isAdmin" class="flex flex-col items-center justify-center h-full text-zinc-500 gap-5 min-h-[60vh] animate-fade-in-up">
+            <div class="bg-red-50 p-5 rounded-full border border-red-100 shadow-sm">
+              <ShieldAlert class="size-12 text-red-500" />
+            </div>
+            <div class="text-center space-y-1">
+              <h3 class="text-xl font-bold text-zinc-800">접근 권한이 없습니다</h3>
+              <p class="text-[0.95rem] text-zinc-500">이 메뉴는 인사 담당자 및 시스템 관리자 전용입니다.</p>
+            </div>
+            <button @click="activeItem = 'Home'" class="mt-2 mx-auto px-8 py-3 bg-zinc-800 hover:bg-zinc-900 text-white rounded-xl font-bold transition-all shadow-sm">
+              홈으로 돌아가기
+            </button>
+          </div>
+
+          <UsersView v-else />
+          
         </div>
         
         <div v-else class="flex flex-col items-center justify-center h-full text-zinc-400">
@@ -91,21 +105,21 @@
 </template>
 
 <script setup>
-import { ref, watch } from "vue";
-import { useAuthStore } from '@/stores/auth'
-import LoginView from './Login.vue' 
+import { ref, watch , onMounted} from "vue";
+import { useAuthStore } from '@/stores/auth';
+import LoginView from './Login.vue'; 
 import Sidebar from "./components/layout/Sidebar.vue";
 import Header from "./components/layout/Header.vue";
 import CheckView from "./Check.vue";
 import CalendarView from "./Calendar.vue";
 import AnalyticsView from "./Analytics.vue";
-import { Home, Search, Users, FileText, BarChart3, Mail, Calendar, Bell, Settings, User as UserIcon, Clock } from "lucide-vue-next";
+import UsersView from "./Users.vue"; // 💡 Users 임포트 확인!
+import { Home, Search, Users, FileText, BarChart3, Mail, Calendar as CalendarIcon, Bell, Settings, User as UserIcon, Clock, ShieldAlert} from "lucide-vue-next";
 
-const authStore = useAuthStore()
+const authStore = useAuthStore();
 const isSidebarOpen = ref(true);
-const activeItem = ref("Home"); // 기본 화면은 Home(소개글)
+const activeItem = ref(authStore.isLoggedIn ? "Check" : "Home");
 
-// 💡 자동 화면 전환 로직: 로그인이 완료되면 자동으로 'Check(출석)' 화면으로 보내줍니다!
 watch(() => authStore.isLoggedIn, (newValue) => {
   if (newValue === true) {
     activeItem.value = 'Check';
@@ -115,10 +129,10 @@ watch(() => authStore.isLoggedIn, (newValue) => {
 const navigationItems = [
   { title: "Home", icon: Home },
   { title: "Check", icon: Clock },
-  { title: "Calendar", icon: Calendar },
+  { title: "Calendar", icon: CalendarIcon },
+  { title: "Analytics", icon: BarChart3 },
   { title: "Users", icon: Users },
   { title: "Documents", icon: FileText },
-  { title: "Analytics", icon: BarChart3 },
 ];
 
 const settingsItems = [
@@ -126,4 +140,27 @@ const settingsItems = [
   { title: "Settings", icon: Settings },
   { title: "Profile", icon: UserIcon },
 ];
+
+onMounted(() => {
+  // 💡 새로고침 시 스토어에 이름이 '사용자'로 초기화되어 있다면 다시 읽어오기
+  const savedName = localStorage.getItem('user_name');
+  if (savedName && authStore.userName === '사용자') {
+    authStore.userName = savedName;
+  }
+  
+  // 로그인 상태라면 화면 이동
+  if (authStore.isLoggedIn) {
+    activeItem.value = 'Check';
+  }
+});
 </script>
+
+<style scoped>
+.animate-fade-in-up {
+  animation: fadeInUp 0.5s ease-out forwards;
+}
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+</style>

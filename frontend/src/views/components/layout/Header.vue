@@ -27,14 +27,14 @@
       </button>
 
       <div v-else class="flex items-center gap-3">
-        
-        <div class="flex items-center gap-2 px-3 py-1.5 bg-zinc-50 rounded-full border border-zinc-200">
-          <img v-if="authStore.userPicture" :src="authStore.userPicture" class="w-6 h-6 rounded-full" alt="profile" />
-          <div v-else class="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center">
-            <User class="size-4" />
+       <div class="flex items-center gap-2">
+          <div class="size-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center font-bold overflow-hidden border border-blue-100">
+            <img v-if="authStore.userPicture" :src="authStore.userPicture" class="size-full object-cover" />
+            <span v-else>{{ authStore.userName.charAt(0) }}</span>
           </div>
-          <span class="text-sm font-medium text-zinc-700">{{ authStore.userName }}님</span>
-        </div>
+          <span class="text-sm font-bold text-zinc-700">{{ authStore.userName }}님</span>
+        </div> 
+        
 
         <button 
           @click="handleLogout"

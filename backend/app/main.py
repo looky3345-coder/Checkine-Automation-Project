@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Depends, Query
+from fastapi import FastAPI, HTTPException, Depends, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import urllib.parse
@@ -13,9 +13,59 @@ from sqlalchemy.orm import sessionmaker, declarative_base, Session
 from datetime import datetime
 import pytz
 from datetime import timedelta
-
+import time
 import google.generativeai as genai
 import os
+
+# 백엔드 보안 패키지
+import bcrypt
+from pydantic import BaseModel, EmailStr
+from typing import Optional
+
+# =========================================
+# Precondition 1. Bcrypt 해싱 설정
+# =========================================
+# 주의사항 : 구글과 로컬이 충돌나지 않게 설정
+
+def verify_password(plain_password : str, hashed_password : str) -> bool:
+    # 💡 DB에 저장된 값이 없거나 빈 문자열이면 바로 차단
+    if not hashed_password:
+        return False
+        
+    try:
+        return bcrypt.checkpw(
+            plain_password.encode('utf-8'), 
+            hashed_password.encode('utf-8')
+        )
+    except ValueError:
+        # 💡 DB에 쓰레기 값("1234" 등)이 있거나, 72바이트를 초과하는 등
+        # bcrypt 연산 중 에러가 발생하면 서버를 죽이지 않고 '로그인 실패'로 처리
+        return False
+    
+def get_password_hash(password : str) -> str:
+    salt = bcrypt.gensalt()
+    hashed = bcrypt.hashpw(password.encode('utf-8'), salt)
+    return hashed.decode('utf-8') # DB에 넣기 위해 다시 문자열로 변환
+
+# =========================================
+# Precondition 2. 데이터 검증 스키마 정의
+# =========================================
+# 주의사항 : Client 단과 정확한 연결이 필요
+
+class UserSignup(BaseModel):
+    email: EmailStr
+    password: str
+    name: str
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
+
+class ProfileUpdate(BaseModel):
+    name: Optional[str] = None
+    password: Optional[str] = None
+    picture: Optional[str] = None
+
 
 # ==========================================
 # 1. Firebase Admin 초기화
@@ -43,6 +93,11 @@ class User(Base):
     uid = Column(String(100), unique=True, index=True) # 구글(Firebase) 고유 ID 저장용
     name = Column(String(50))
     email = Column(String(100), unique=True, index=True)
+    role = Column(String(20), default="USER")
+    picture = Column(String(255), nullable=True)
+    # 로컬과 구글을 분리하기 위한 추가 해시 컬럼
+    hashed_password = Column(String(255), nullable=True) 
+    auth_provider = Column(String(20), default="LOCAL") # 'LOCAL' 또는 'GOOGLE'
 
 class Attendance(Base):
     __tablename__ = "attendances"
@@ -238,6 +293,7 @@ def get_kst_now():
 @app.post("/api/auth/google")
 def google_login(request: GoogleToken, db: Session = Depends(get_db)):
     try:
+        time.sleep(1)
         # 1. 전달받은 토큰이 진짜인지 Firebase를 통해 검증
         decoded_token = auth.verify_id_token(request.token)
         
@@ -245,26 +301,31 @@ def google_login(request: GoogleToken, db: Session = Depends(get_db)):
         uid = decoded_token.get('uid')
         email = decoded_token.get('email')
         name = decoded_token.get('name', '이름없음')
+        picture = decoded_token.get('picture', None)
 
         # 💡 3. TODO 해결: DB에 회원정보 저장 및 조회 (MySQL 연동)
         user = db.query(User).filter(User.uid == uid).first()
         
         if not user:
             # DB에 없으면 새로 가입시킴 (INSERT)
-            user = User(uid=uid, email=email, name=name)
+            user = User(uid=uid, email=email, name=name, picture=picture)
             db.add(user)
-            db.commit()
-            db.refresh(user)
             print(f"[신규 가입] {name} ({email})")
         else:
+            user.picture = picture
             print(f"[기존 유저 로그인] {name} ({email})")
+        
+        db.commit()
+        db.refresh(user)
 
         # 4. 성공 응답 (프론트엔드가 출석체크에 쓸 수 있도록 user_id(DB의 PK)도 같이 넘겨줍니다)
         return {
             "message": "구글 로그인 성공",
-            "user_name": name,
+            "user_name": user.name,
             "email": email,
-            "user_id": user.id  # ✨ 핵심: 프론트엔드의 로컬 스토리지에 저장해두고 출석체크할 때 씁니다.
+            "user_id": user.id,  # ✨ 핵심: 프론트엔드의 로컬 스토리지에 저장해두고 출석체크할 때 씁니다.
+            "role" : user.role,
+            "picture" : user.picture,
         }
 
     except Exception as e:
@@ -428,3 +489,122 @@ def get_user_stats(user_id: int, db: Session = Depends(get_db)):
         "chart_data": chart_data,
         "ai_report": ai_report_text # 💡 응답에 추가
     }
+
+# ==========================================
+# 8. API 라우터 (관리자 모드 - 유저 관리)
+# ==========================================
+@app.get("/api/admin/users/today")
+def get_all_users_today(db: Session = Depends(get_db)):
+    today_str = get_kst_now().strftime("%Y-%m-%d")
+    
+    # 1. 가입된 모든 유저 가져오기
+    users = db.query(User).all()
+    
+    result = []
+    for u in users:
+        # 2. 해당 유저의 '오늘' 출결 기록 찾기
+        record = db.query(Attendance).filter(
+            Attendance.user_id == u.id, 
+            Attendance.date == today_str
+        ).first()
+        
+        if record:
+            result.append({
+                "id": u.id,
+                "name": u.name,
+                "email": u.email,
+                "picture" : u.picture,
+                "status": record.status,
+                "check_in_time": record.check_in_time.strftime("%H:%M") if record.check_in_time else "--:--",
+                "check_out_time": record.check_out_time.strftime("%H:%M") if record.check_out_time else "--:--",
+                "work_seconds": record.work_seconds
+            })
+        else:
+            # 3. 오늘 기록이 없으면 '출근 전' 상태로 기본값 세팅
+            result.append({
+                "id": u.id,
+                "name": u.name,
+                "email": u.email,
+                "picture" : u.picture,
+                "status": "BEFORE_WORK",
+                "check_in_time": "--:--",
+                "check_out_time": "--:--",
+                "work_seconds": 0
+            })
+            
+    return result
+
+# ==========================================
+# 9. API 라우터 (로컬 인증 및 프로필)
+# ==========================================
+from fastapi import status
+
+# 1. 로컬 회원가입
+@app.post("/api/auth/signup", status_code=status.HTTP_201_CREATED)
+def local_signup(user_data: UserSignup, db: Session = Depends(get_db)):
+    # 이메일 중복 체크
+    existing_user = db.query(User).filter(User.email == user_data.email).first()
+    if existing_user:
+        if existing_user.auth_provider == "GOOGLE":
+            raise HTTPException(status_code=400, detail="이미 구글 계정으로 가입된 이메일입니다. 구글 로그인을 이용해주세요.")
+        raise HTTPException(status_code=400, detail="이미 사용 중인 이메일입니다.")
+
+    # 비밀번호 해싱 및 유저 생성
+    hashed_pw = get_password_hash(user_data.password)
+    new_user = User(
+        email=user_data.email,
+        name=user_data.name,
+        hashed_password=hashed_pw,
+        auth_provider="LOCAL",
+        role="USER"
+    )
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+    
+    return {"message": "회원가입이 완료되었습니다.", "user_id": new_user.id}
+
+# 2. 로컬 로그인
+@app.post("/api/auth/login/local")
+def local_login(user_data: UserLogin, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.email == user_data.email).first()
+    
+    # 유저가 없거나 구글 가입자인 경우 방어
+    if not user or user.auth_provider == "GOOGLE":
+        raise HTTPException(status_code=401, detail="이메일 또는 비밀번호가 올바르지 않습니다.")
+        
+    # 비밀번호 검증
+    if not verify_password(user_data.password, user.hashed_password):
+        raise HTTPException(status_code=401, detail="이메일 또는 비밀번호가 올바르지 않습니다.")
+        
+    return {
+        "message": "로그인 성공",
+        "user_id": user.id,
+        "user_name": user.name,
+        "email": user.email,
+        "role": user.role,
+        "picture": user.picture
+    }
+
+# 3. 프로필 수정
+@app.put("/api/users/profile/{user_id}")
+def update_profile(user_id: int, profile_data: ProfileUpdate, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="사용자를 찾을 수 없습니다.")
+
+    # 전달받은 데이터만 선택적으로 업데이트
+    if profile_data.name:
+        user.name = profile_data.name
+    if profile_data.picture:
+        user.picture = profile_data.picture
+        
+    # 로컬 유저일 경우에만 비밀번호 변경 허용
+    if profile_data.password:
+        if user.auth_provider == "GOOGLE":
+            raise HTTPException(status_code=400, detail="구글 연동 계정은 비밀번호를 변경할 수 없습니다.")
+        user.hashed_password = get_password_hash(profile_data.password)
+
+    db.commit()
+    db.refresh(user)
+    return {"message": "프로필이 성공적으로 업데이트되었습니다.", "name": user.name, "picture": user.picture}
