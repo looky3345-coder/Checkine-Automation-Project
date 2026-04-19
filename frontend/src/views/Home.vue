@@ -20,7 +20,7 @@
 
       <main class="flex-1 overflow-y-auto p-6 space-y-6">
         
-        <div v-if="activeItem === 'Home'" class="flex flex-col items-center justify-center min-h-[75vh] p-4">
+        <div v-if="activeItem === '메인 페이지'" class="flex flex-col items-center justify-center min-h-[75vh] p-4">
            <h1 class="text-3xl font-bold text-zinc-800">Smart AI Engine, Checkine</h1>
            <p class="mt-2 text-zinc-500">프로젝트 소개글...</p>
         </div>
@@ -29,7 +29,7 @@
           <LoginView />
         </div>
 
-        <div v-else-if="activeItem === 'Check'" class="h-full">
+        <div v-else-if="activeItem === '근태 시스템'" class="h-full">
           <CheckView v-if="authStore.isLoggedIn" />
           <div v-else class="flex flex-col items-center justify-center h-full text-zinc-500 gap-5 min-h-[60vh] animate-fade-in-up">
             <div class="bg-zinc-50 p-5 rounded-full border border-zinc-100 shadow-sm">
@@ -45,9 +45,9 @@
           </div>
         </div>
 
-        <CalendarView v-else-if="activeItem === 'Calendar'" />
+        <CalendarView v-else-if="activeItem === '캘린더'" />
 
-        <div v-else-if="activeItem === 'Analytics'" class="h-full">
+        <div v-else-if="activeItem === '근태 통계'" class="h-full">
           <AnalyticsView v-if="authStore.isLoggedIn" />
           <div v-else class="flex flex-col items-center justify-center h-full text-zinc-500 gap-5 min-h-[60vh] animate-fade-in-up">
             <div class="bg-zinc-50 p-5 rounded-full border border-zinc-100 shadow-sm">
@@ -63,7 +63,7 @@
           </div>
         </div>
 
-        <div v-else-if="activeItem === 'Users'" class="h-full">
+        <div v-else-if="activeItem === '회원 관리자'" class="h-full">
           
           <div v-if="!authStore.isLoggedIn" class="flex flex-col items-center justify-center h-full text-zinc-500 gap-5 min-h-[60vh] animate-fade-in-up">
             <div class="bg-zinc-50 p-5 rounded-full border border-zinc-100 shadow-sm">
@@ -97,7 +97,7 @@
 
         
         
-        <div v-else-if="activeItem === 'Profile'" class="h-full">
+        <div v-else-if="activeItem === '프로필'" class="h-full">
           <ProfileView v-if="authStore.isLoggedIn" />
           
           <div v-else class="flex flex-col items-center justify-center h-full text-zinc-500 gap-5 min-h-[60vh] animate-fade-in-up">
@@ -147,18 +147,18 @@ watch(() => authStore.isLoggedIn, (newValue) => {
 });
 
 const navigationItems = [
-  { title: "Home", icon: Home },
-  { title: "Check", icon: Clock },
-  { title: "Calendar", icon: CalendarIcon },
-  { title: "Analytics", icon: BarChart3 },
-  { title: "Users", icon: Users },
-  { title: "Documents", icon: FileText },
+  { title: "메인 페이지", icon: Home },
+  { title: "근태 시스템", icon: Clock },
+  { title: "캘린더", icon: CalendarIcon },
+  { title: "근태 통계", icon: BarChart3 },
+  { title: "회원 관리자", icon: Users },
+  { title: "임시 문서", icon: FileText },
 ];
 
 const settingsItems = [
-  { title: "Notifications", icon: Bell },
-  { title: "Settings", icon: Settings },
-  { title: "Profile", icon: UserIcon },
+  { title: "알림", icon: Bell },
+  { title: "설정", icon: Settings },
+  { title: "프로필", icon: UserIcon },
 ];
 
 onMounted(() => {
