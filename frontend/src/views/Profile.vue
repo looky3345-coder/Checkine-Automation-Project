@@ -166,6 +166,7 @@ const showMessage = (msg, error = false) => {
 
 // 💡 프로필 업데이트 함수 (백엔드 연동)
 const handleUpdateProfile = async () => {
+  // 1. 방어 로직: 이름도 안 바뀌고 사진도 그대로면 막기
   if (formData.name === authStore.userName && !selectedFile.value) {
     showMessage('변경된 내용이 없습니다.', true);
     return;
@@ -175,44 +176,44 @@ const handleUpdateProfile = async () => {
   sysMessage.value = '';
 
   try {
-    // 파일을 전송하기 위해 FormData 객체 생성
+    // 2. 파일을 전송하기 위해 FormData 객체 생성
     const submitData = new FormData();
     submitData.append('user_id', authStore.userId);
     submitData.append('name', formData.name);
     
-    // 선택된 파일이 있다면 FormData에 추가
+    // 선택된 파일이 있다면 추가
     if (selectedFile.value) {
       submitData.append('profile_image', selectedFile.value);
     }
 
-    // 💡 백엔드 연동 (주석 해제 후 사용)
-    /*
+    // 💡 3. 백엔드 진짜 연동 시작!
     const res = await fetch(`${API_BASE_URL}/api/user/profile`, {
-      method: 'PUT',
-      // FormData를 보낼 때는 브라우저가 알아서 Content-Type을 'multipart/form-data'로 
-      // 설정하고 Boundary를 추가하므로, headers에 Content-Type을 직접 적지 마세요!
-      body: submitData
+        method: 'PUT',
+        body: submitData
     });
     
-    if (!res.ok) throw new Error('프로필 업데이트에 실패했습니다.');
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({}));
+      throw new Error(errorData.detail || '프로필 업데이트에 실패했습니다.');
+    }
     
-    const responseData = await res.json();
-    // 백엔드에서 새로 저장된 이미지 URL을 반환해준다고 가정
-    const newImageUrl = responseData.picture_url || imagePreview.value;
-    */
+    // 4. 백엔드에서 온 응답 데이터 받기
+    const data = await res.json();
 
-    // ----- [임시 성공 처리 (백엔드 연결 전까지)] -----
-    await new Promise(resolve => setTimeout(resolve, 800)); 
-    const newImageUrl = imagePreview.value || authStore.userPicture;
-    // ----------------------------------------------
-
-    // 스토어 & 로컬 스토리지 업데이트
-    authStore.userName = formData.name;
-    authStore.userPicture = newImageUrl;
-    localStorage.setItem('user_name', formData.name);
-    if (newImageUrl) localStorage.setItem('user_picture', newImageUrl);
+    // 💡 5. 스토어 & 로컬 스토리지 완벽 업데이트 (서버가 준 진짜 정보로 갱신)
+    authStore.userName = data.userName;
+    localStorage.setItem('user_name', data.userName);
     
-    showMessage('프로필이 성공적으로 업데이트되었습니다!');
+    // 서버에서 진짜 이미지 URL(http://localhost:8000/static/...)이 넘어왔다면 반영
+    if (data.picture) {
+        authStore.userPicture = data.picture; // http://localhost:8000/static/profiles/...
+        localStorage.setItem('user_picture', data.picture);
+    }
+    
+    // 💡 6. 임시 데이터 비우기 (중요: 연속 저장을 막기 위해 선택했던 파일 초기화)
+    selectedFile.value = null;
+    
+    showMessage('프로필 정보가 영구 저장되었습니다!');
 
   } catch (error) {
     showMessage(error.message, true);

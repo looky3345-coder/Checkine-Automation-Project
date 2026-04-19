@@ -192,7 +192,7 @@ const handleSubmit = async () => {
         userId: data.user_id,      // data.user_id -> userId
         userName: data.user_name,  // data.user_name -> userName
         role: data.role || "USER",
-        picture: data.picture || user.photoURL,
+        picture: data.picture || null,
         email: data.email, 
         provider: 'LOCAL'
       };
