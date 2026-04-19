@@ -161,12 +161,7 @@ const closeModalAndLogin = () => {
     switchMode('login');
   } else if (formData.tempUserData) {
     // 💡 tempUserData 안에 있는 값들을 스토어에 그대로 주입
-    authStore.login({
-      userId: formData.tempUserData.userId,
-      userName: formData.tempUserData.userName, // 👈 여기가 userName인지 확인!
-      role: formData.tempUserData.role,
-      picture: formData.tempUserData.picture
-    });
+    authStore.login(formData.tempUserData);
     
     formData.tempUserData = null; // 사용 후 비우기
   }
@@ -197,7 +192,9 @@ const handleSubmit = async () => {
         userId: data.user_id,      // data.user_id -> userId
         userName: data.user_name,  // data.user_name -> userName
         role: data.role || "USER",
-        picture: data.picture || null
+        picture: data.picture || user.photoURL,
+        email: data.email, 
+        provider: 'LOCAL'
       };
 
       // 모달에 이름 표시를 위해 설정
@@ -243,7 +240,9 @@ const handleGoogleLogin = async () => {
         userId: data.user_id,
         userName: data.user_name,
         role: data.role || "USER",
-        picture: data.picture || user.photoURL
+        picture: data.picture || user.photoURL,
+        email: data.email || user.email, 
+        provider: 'GOOGLE'
       };
 
       // 💡 모달에 표시될 이름 설정 및 모달 오픈

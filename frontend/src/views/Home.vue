@@ -94,6 +94,25 @@
           <UsersView v-else />
           
         </div>
+
+        
+        
+        <div v-else-if="activeItem === 'Profile'" class="h-full">
+          <ProfileView v-if="authStore.isLoggedIn" />
+          
+          <div v-else class="flex flex-col items-center justify-center h-full text-zinc-500 gap-5 min-h-[60vh] animate-fade-in-up">
+            <div class="bg-zinc-50 p-5 rounded-full border border-zinc-100 shadow-sm">
+              <UserIcon class="size-12 text-zinc-400" />
+            </div>
+            <div class="text-center space-y-1">
+              <h3 class="text-xl font-bold text-zinc-800">로그인이 필요합니다</h3>
+              <p class="text-[0.95rem] text-zinc-500">프로필 및 계정 설정을 관리하시려면 먼저 로그인해주세요.</p>
+            </div>
+            <button @click="activeItem = 'Login'" class="mt-2 mx-auto px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-sm flex items-center justify-center">
+              로그인하러 가기
+            </button>
+          </div>
+        </div>
         
         <div v-else class="flex flex-col items-center justify-center h-full text-zinc-400">
           <p>이 메뉴는 아직 준비 중입니다.</p>
@@ -113,6 +132,7 @@ import Header from "./components/layout/Header.vue";
 import CheckView from "./Check.vue";
 import CalendarView from "./Calendar.vue";
 import AnalyticsView from "./Analytics.vue";
+import ProfileView from "./Profile.vue";
 import UsersView from "./Users.vue"; // 💡 Users 임포트 확인!
 import { Home, Search, Users, FileText, BarChart3, Mail, Calendar as CalendarIcon, Bell, Settings, User as UserIcon, Clock, ShieldAlert} from "lucide-vue-next";
 

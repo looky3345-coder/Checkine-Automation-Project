@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Depends, Query, status
+from fastapi import FastAPI, HTTPException, Depends, Query, status, APIRouter, Form, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import urllib.parse
@@ -608,3 +608,18 @@ def update_profile(user_id: int, profile_data: ProfileUpdate, db: Session = Depe
     db.commit()
     db.refresh(user)
     return {"message": "프로필이 성공적으로 업데이트되었습니다.", "name": user.name, "picture": user.picture}
+
+@app.put("/api/user/profile")
+async def update_profile(
+    user_id: str = Form(...),
+    name: str = Form(...),
+    profile_image: UploadFile = File(None) # 이미지는 필수가 아님(None 허용)
+):
+    # 1. DB에 이름(name) 업데이트
+    
+    if profile_image:
+        # 2. 이미지가 넘어왔다면 파일 저장 처리 (서버 저장 or 클라우드 스토리지)
+        # 3. 저장된 이미지의 접근 URL을 생성하여 DB에 업데이트
+        pass
+        
+    return {"message": "업데이트 성공", "picture_url": "새로_저장된_이미지_주소"}
