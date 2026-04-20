@@ -6,7 +6,7 @@ from database import get_kst_now
 
 GEMINI_API_KEY = "AIzaSyA8pwd_frX0BpueSfdl34fCMr1jB3_7plE" 
 genai.configure(api_key=GEMINI_API_KEY)
-model = genai.GenerativeModel('gemini-2.5-flash-lite')
+model = genai.GenerativeModel('gemini-2.5-flash')
 
 def analyze_commute_pattern(db: Session, user_id: int, current_time: datetime):
     past_records = db.query(Attendance).filter(
@@ -34,16 +34,25 @@ def analyze_commute_pattern(db: Session, user_id: int, current_time: datetime):
 
     day_of_week = current_time.strftime("%A")
     prompt = f"""
-    너는 개발팀의 멘탈 케어를 담당하는 유머러스하고 다정한 AI 매니저 'Checkine'이야.
-    딱딱한 보고서 어투는 절대 금지! 1~2문장의 가벼운 대화체로, 이모지를 꼭 섞어서 말해줘.
-    파이썬 개발자나 IT 직군이 공감할 만한 기술적 비유를 섞어주면 완벽해.
-    오늘 요일: {day_of_week}, 평소보다 {int(diff_minutes)}분 {'늦게' if diff_minutes > 0 else '일찍'} 출근함. 어제: {yesterday_context}
+    너는 스마트 근태 관리 시스템 'Checkine'의 AI 매니저야. 
+    오늘의 주인공은 파이썬을 주력으로 사용하는 'QA 엔지니어'이자 '자동화 스크립트 전문가'야.
+
+    [상황 데이터]
+    - 오늘 요일: {day_of_week}
+    - 평소보다: {abs(int(diff_minutes))}분 {'늦게' if diff_minutes > 0 else '일찍'} 체크인함
+    - 어제 상황: {yesterday_context}
+
+    [출력 규칙]
+    1. 1~2문장의 유머러스한 대화체로 말해. (반말/존댓말 섞인 친근한 어투)
+    2. IT/개발/QA 용어를 하나 이상 섞어서 비유해. (예: 버그, asyncio, Selenium, 배포, 핫픽스, 롤백, 무한루프 등)
+    3. 이모지를 2개 이상 꼭 섞어줘.
     """
     try:
         response = model.generate_content(prompt)
         return response.text.strip()
-    except:
-        return "오늘도 활기찬 하루 보내세요! ✨"
+    except Exception as e:
+        print(f"GEMINI ERROR: {str(e)}") # 💡 터미널에 에러가 찍히는지 보세요.
+        return "AI 매니저가 잠시 디버깅 중이에요! 🛠️ 곧 위트 있는 분석을 가져올게요."
 
 def analyze_work_hours(db: Session, user_id: int, current_work_seconds: int):
     past_records = db.query(Attendance).filter(Attendance.user_id == user_id, Attendance.status == "DONE").order_by(Attendance.id.desc()).limit(5).all()
@@ -53,13 +62,21 @@ def analyze_work_hours(db: Session, user_id: int, current_work_seconds: int):
     avg_seconds = total_seconds / len(past_records)
     diff_minutes = (current_work_seconds - avg_seconds) / 60
     day_of_week = get_kst_now().strftime("%A")
+    hours = current_work_seconds / 3600
+    prompt = f"""
+    너는 AI 비서 'Checkine'이야. 오늘 하루 고생한 QA 엔지니어에게 퇴근 인사를 해줘.
+    - 요일: {day_of_week}
+    - 오늘 총 근무시간: {hours:.1f}시간
+    - 평소보다 근무량 차이: {int(diff_minutes)}분
 
-    prompt = f"당신은 AI 비서 'Checkine'입니다. 오늘 고생한 직원에게 따뜻한 퇴근 인사 1문장. 요일: {day_of_week}, 근무차이: {int(diff_minutes)}분"
+    QA 엔지니어들이 공감할 만한 퇴근 멘트(예: '오늘은 버그 없이 클린한 퇴근이네요!', '자동화 스크립트가 잘 돌아가길!')를 섞어서 짧게 한 문장으로 말해줘. 😊
+    """
     try:
         response = model.generate_content(prompt)
         return response.text.strip()
-    except:
-        return "오늘 하루도 정말 고생 많으셨습니다! 조심히 들어가세요. 🌙"
+    except Exception as e:
+        print(f"GEMINI ERROR: {str(e)}") # 💡 터미널에 에러가 찍히는지 보세요.
+        return "AI 매니저가 잠시 디버깅 중이에요! 🛠️ 곧 위트 있는 분석을 가져올게요."
 
 def analyze_monthly_stats(total_days, avg_check_in, avg_work_hours, chart_data):
     recent_hours = [d["hours"] for d in chart_data]
@@ -67,5 +84,6 @@ def analyze_monthly_stats(total_days, avg_check_in, avg_work_hours, chart_data):
     try:
         response = model.generate_content(prompt)
         return response.text.strip()
-    except:
-        return "현재 데이터를 열심히 분석하고 있습니다. 오늘도 안정적인 하루 보내세요! ✨"
+    except Exception as e:
+        print(f"GEMINI ERROR: {str(e)}") # 💡 터미널에 에러가 찍히는지 보세요.
+        return "AI 매니저가 잠시 디버깅 중이에요! 🛠️ 곧 위트 있는 분석을 가져올게요."

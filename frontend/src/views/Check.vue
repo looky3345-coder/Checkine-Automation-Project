@@ -221,7 +221,12 @@ const clockIn = async () => {
     attendanceId.value = data.record.id; 
     workSeconds.value = 0;
     
-    if (data.record.check_in_message) checkInAiMessage.value = data.record.check_in_message;
+    // 💡 AI 메시지가 있을 때만 슬랙 전송
+    if (data.record.check_in_message) {
+      checkInAiMessage.value = data.record.check_in_message;
+      await sendSlackNotification('IN', data.record.check_in_message);
+    }
+    
     workTimerInterval = setInterval(() => { workSeconds.value++; }, 1000);
     
   } catch (error) {
@@ -250,7 +255,12 @@ const clockOut = async () => {
     status.value = 'DONE';
     workSeconds.value = data.record.work_seconds; 
     
-    if (data.record.check_out_message) checkOutAiMessage.value = data.record.check_out_message;
+    // 💡 로직 정리: 퇴근 메시지가 있으면 담아서 한 번만 호출
+    const msg = data.record.check_out_message || "오늘 업무도 고생 많으셨습니다!";
+    checkOutAiMessage.value = data.record.check_out_message;
+    
+    await sendSlackNotification('OUT', msg);
+
     if (workTimerInterval) clearInterval(workTimerInterval);
     alert("성공적으로 퇴근 처리되었습니다. 고생하셨습니다!");
   } catch (error) {
@@ -260,6 +270,23 @@ const clockOut = async () => {
   }
 };
 
+const sendSlackNotification = async (type, ai_message) => {
+  try {
+    await fetch(`${API_BASE_URL}/api/notifications/slack`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userName: authStore.userName,
+        status: type === 'IN' ? '출근' : '퇴근',
+        // 💡 중요: 백엔드 SlackRequest 모델에서 정의한 이름과 똑같아야 합니다!
+        // 아까 ai_message로 고치셨다면 아래를 ai_message로 적어주세요.
+        ai_message: ai_message 
+      })
+    });
+  } catch (error) {
+    console.error("슬랙 알림 전송 실패:", error);
+  }
+};
 onMounted(() => {
   fetchTodayStatus(); 
   updateTime();

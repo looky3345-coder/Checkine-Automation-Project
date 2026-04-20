@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from database import engine, Base
 from firebase_config import init_firebase
-from routers import auth, attendance, user, admin
+from routers import auth, attendance, user, admin, notification
 
 # DB 테이블 생성
 Base.metadata.create_all(bind=engine)
@@ -30,6 +30,7 @@ app.include_router(auth.router)
 app.include_router(attendance.router)
 app.include_router(user.router)
 app.include_router(admin.router)
+app.include_router(notification.router)
 
 @app.get("/")
 def root():
