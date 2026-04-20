@@ -14,6 +14,7 @@ export const useAuthStore = defineStore('auth', {
     loginProvider: localStorage.getItem('login_provider') || 'LOCAL',
     userDept: localStorage.getItem('user_dept') || '미지정 부서',
     userPosition: localStorage.getItem('user_position') || '사원',
+    isDarkMode: localStorage.getItem('theme') === 'dark',
   }),
   getters: {
     // 💡 관리자인지 체크하는 간편한 도구
@@ -42,7 +43,6 @@ export const useAuthStore = defineStore('auth', {
         localStorage.setItem('user_picture', this.userPicture);
       }
     },
-
     logout() {
       this.isLoggedIn = false;
       this.userId = null;
@@ -52,7 +52,37 @@ export const useAuthStore = defineStore('auth', {
       this.loginProvider = 'LOCAL';
       this.userDept = null;
       this.userPosition = '미지정 부서';
+      const savedTheme = localStorage.getItem('theme');
+
       localStorage.clear();
+
+      if (savedTheme) {
+        localStorage.setItem('theme', savedTheme); // 3. 테마만 안전하게 복구
+      }
+    },
+    toggleTheme() {
+      console.log('💡 스위치 눌림! 현재 상태:', !this.isDarkMode);
+      this.isDarkMode = !this.isDarkMode;
+      
+      if (this.isDarkMode) {
+        document.documentElement.classList.add('dark');
+        localStorage.setItem('theme', 'dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+        localStorage.setItem('theme', 'light');
+      }
+    },
+    
+    // 페이지 새로고침 시 테마를 유지하기 위한 초기화 함수
+    initTheme() {
+      if (this.isDarkMode || 
+          (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+        this.isDarkMode = true;
+      } else {
+        document.documentElement.classList.remove('dark');
+        this.isDarkMode = false;
+      }
     }
   }
 });

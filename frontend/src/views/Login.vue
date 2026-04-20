@@ -186,13 +186,17 @@ const handleSubmit = async () => {
     if (mode.value === 'signup') {
       showWelcomeModal.value = true;
     } else {
-      // 💡 [핵심] 로그인 성공 데이터를 임시 저장소에 담습니다.
-      // 스토어(authStore)의 변수명과 1:1로 매칭시켜야 합니다.
+      
+      let finalPicture = data.picture || null;
+      if (finalPicture && finalPicture.includes('localhost:8000')) {
+        const cleanUrl = finalPicture.split('?')[0];
+        finalPicture = `${cleanUrl}?t=${new Date().getTime()}`;
+      }
       formData.tempUserData = {
         userId: data.user_id,      // data.user_id -> userId
         userName: data.user_name,  // data.user_name -> userName
         role: data.role || "USER",
-        picture: data.picture || null,
+        picture: finalPicture,
         email: data.email, 
         provider: 'LOCAL'
       };
@@ -234,13 +238,19 @@ const handleGoogleLogin = async () => {
     if (response.ok) {
       console.log("구글 로그인 성공 데이터:", data);
 
+      let finalPicture = data.picture || user.photoURL || null;
+      if (finalPicture && finalPicture.includes('localhost:8000')) {
+        const cleanUrl = finalPicture.split('?')[0];
+        finalPicture = `${cleanUrl}?t=${new Date().getTime()}`;
+      }
+
       // 💡 [중요] 즉시 로그인(authStore.login)하지 않고 데이터를 임시 보관!
       // 그래야 Home.vue의 watch가 작동하지 않아 페이지가 이동되지 않습니다.
       formData.tempUserData = {
         userId: data.user_id,
         userName: data.user_name,
         role: data.role || "USER",
-        picture: data.picture || user.photoURL,
+        picture: finalPicture,
         email: data.email || user.email, 
         provider: 'GOOGLE'
       };

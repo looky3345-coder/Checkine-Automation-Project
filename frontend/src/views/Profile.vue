@@ -6,6 +6,7 @@
       <p class="text-zinc-500 mt-2">개인 정보와 계정 설정을 관리하세요.</p>
     </div>
 
+    <!-- 메시지 알림 -->
     <div v-if="sysMessage" 
          class="mb-6 p-4 rounded-xl flex items-center gap-3 text-sm font-bold transition-all"
          :class="isError ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'">
@@ -15,18 +16,17 @@
     </div>
 
     <div class="bg-white rounded-3xl shadow-sm border border-zinc-100 overflow-hidden">
-      
+      <!-- 헤더 그라데이션 -->
       <div class="h-32 bg-gradient-to-r from-blue-500 to-indigo-600"></div>
       
       <div class="px-8 pb-8 relative">
+        <!-- 프로필 이미지 섹션 (중복 div 제거) -->
         <div class="absolute -top-12 left-8">
-          <div class="absolute -top-12 left-8">
           <div class="relative size-24 rounded-full border-4 border-white bg-blue-50 shadow-md overflow-hidden flex items-center justify-center group">
-            
             <img v-if="imagePreview || authStore.userPicture" 
                  :src="imagePreview || authStore.userPicture" 
                  class="size-full object-cover" />
-            <span v-else class="text-3xl font-bold text-blue-600">{{ authStore.userName.charAt(0) }}</span>
+            <span v-else class="text-3xl font-bold text-blue-600">{{ authStore.userName?.charAt(0) }}</span>
             
             <input type="file" ref="fileInput" @change="handleImageSelect" accept="image/*" class="hidden" />
             
@@ -36,8 +36,8 @@
             </button>
           </div>
         </div>
-        </div>
 
+        <!-- 권한 뱃지 -->
         <div class="flex justify-end pt-4 mb-8">
           <span v-if="authStore.isAdmin" class="px-3 py-1 bg-purple-50 text-purple-600 text-xs font-bold rounded-full border border-purple-100 flex items-center gap-1">
             <Shield class="size-3.5" /> 최고 관리자
@@ -47,26 +47,26 @@
           </span>
         </div>
 
+        <!-- 폼 섹션 -->
         <form @submit.prevent="handleUpdateProfile" class="space-y-6">
-          
           <div class="space-y-2">
             <label class="text-sm font-bold text-zinc-700">이름 (표시명)</label>
             <div class="relative">
               <User class="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-zinc-400" />
-              <input v-model="formData.name" type="text" 
+              <input v-model="formData.name" type="text" required
                      class="w-full pl-12 pr-4 py-3 bg-zinc-50 border border-zinc-200 rounded-xl text-sm focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all" />
             </div>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div class="space-y-2">
-                <label class="text-sm font-bold text-zinc-700">권한 등급</label>
-                <div class="w-full px-4 py-3 bg-zinc-100 border border-zinc-200 rounded-xl text-sm text-zinc-500 cursor-not-allowed flex items-center gap-2">
-                    <Shield v-if="authStore.isAdmin" class="size-4 text-purple-500" />
-                    <User v-else class="size-4 text-zinc-400" />
-                    {{ authStore.isAdmin ? '최고 관리자 (Admin)' : '일반 사용자 (User)' }}
-                </div>
-                </div>
+              <label class="text-sm font-bold text-zinc-700">권한 등급</label>
+              <div class="w-full px-4 py-3 bg-zinc-100 border border-zinc-200 rounded-xl text-sm text-zinc-500 cursor-not-allowed flex items-center gap-2">
+                <Shield v-if="authStore.isAdmin" class="size-4 text-purple-500" />
+                <User v-else class="size-4 text-zinc-400" />
+                {{ authStore.isAdmin ? '최고 관리자 (Admin)' : '일반 사용자 (User)' }}
+              </div>
+            </div>
             
             <div class="space-y-2">
               <label class="text-sm font-bold text-zinc-700">연동된 계정 ({{ authStore.loginProvider }})</label>
@@ -75,24 +75,25 @@
                 {{ authStore.userEmail }}
               </div>
             </div>
+
             <div class="space-y-2">
-                <label class="text-sm font-bold text-zinc-700">소속 부서</label>
-                    <div class="relative">
-                    <Briefcase class="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-zinc-400" />
-                    <input :value="authStore.userDept" readonly
-                            class="w-full pl-12 pr-4 py-3 bg-zinc-100 border border-zinc-200 rounded-xl text-sm text-zinc-500 cursor-not-allowed outline-none" />
-                    </div>
-                <p class="text-[11px] text-zinc-400 ml-1">* 부서 이동은 관리자에게 문의하세요.</p>
+              <label class="text-sm font-bold text-zinc-700">소속 부서</label>
+              <div class="relative">
+                <Briefcase class="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-zinc-400" />
+                <input :value="authStore.userDept" readonly
+                        class="w-full pl-12 pr-4 py-3 bg-zinc-100 border border-zinc-200 rounded-xl text-sm text-zinc-500 cursor-not-allowed outline-none" />
+              </div>
+              <p class="text-[11px] text-zinc-400 ml-1">* 부서 이동은 관리자에게 문의하세요.</p>
             </div>
 
-        <div class="space-y-2">
-            <label class="text-sm font-bold text-zinc-700">직급</label>
-            <div class="relative">
-            <Award class="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-zinc-400" />
-            <input :value="authStore.userPosition" readonly
-                    class="w-full pl-12 pr-4 py-3 bg-zinc-100 border border-zinc-200 rounded-xl text-sm text-zinc-500 cursor-not-allowed outline-none" />
+            <div class="space-y-2">
+              <label class="text-sm font-bold text-zinc-700">직급</label>
+              <div class="relative">
+                <Award class="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-zinc-400" />
+                <input :value="authStore.userPosition" readonly
+                        class="w-full pl-12 pr-4 py-3 bg-zinc-100 border border-zinc-200 rounded-xl text-sm text-zinc-500 cursor-not-allowed outline-none" />
+              </div>
             </div>
-        </div>
           </div>
 
           <div class="pt-6 border-t border-zinc-100 flex justify-end">
@@ -103,7 +104,6 @@
             </button>
           </div>
         </form>
-
       </div>
     </div>
   </div>
@@ -112,7 +112,8 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue';
 import { useAuthStore } from '@/stores/auth';
-import { Camera, User, Shield, Mail, CheckCircle2, AlertCircle, Loader2 } from 'lucide-vue-next';
+// 아이콘 추가 임포트: Briefcase, Award 필수!
+import { Camera, User, Shield, Mail, CheckCircle2, AlertCircle, Loader2, Briefcase, Award } from 'lucide-vue-next';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
 const authStore = useAuthStore();
@@ -120,43 +121,41 @@ const authStore = useAuthStore();
 const isLoading = ref(false);
 const sysMessage = ref('');
 const isError = ref(false);
-const fileInput = ref(null);      // 파일 input 태그를 조작하기 위한 참조
-const selectedFile = ref(null);   // 사용자가 선택한 실제 파일 데이터
-const imagePreview = ref(null);   // 화면에 보여줄 미리보기 URL
+const fileInput = ref(null);      
+const selectedFile = ref(null);   
+const imagePreview = ref(null);   
 
-// 💡 폼 데이터 초기화: 스토어에 있는 내 이름 가져오기
 const formData = reactive({
   name: ''
 });
 
-// 💡 1. 카메라 버튼 클릭 시 숨겨진 input 강제 클릭
+onMounted(() => {
+  formData.name = authStore.userName;
+});
+
 const triggerFileInput = () => {
   fileInput.value.click();
 };
 
-// 💡 2. 파일을 선택했을 때 실행되는 함수 (미리보기 생성)
 const handleImageSelect = (event) => {
   const file = event.target.files[0];
   if (!file) return;
 
   if (file.size > 5 * 1024 * 1024) {
     showMessage('이미지 크기는 5MB를 초과할 수 없습니다.', true);
+    // 선택 취소 처리
+    event.target.value = '';
     return;
   }
 
   selectedFile.value = file;
 
-  // 👇 변경된 부분: URL.createObjectURL 대신 FileReader 사용
   const reader = new FileReader();
   reader.onload = (e) => {
-    imagePreview.value = e.target.result; // 이미지를 긴 텍스트(Base64)로 변환
+    imagePreview.value = e.target.result;
   };
   reader.readAsDataURL(file);
 };
-
-onMounted(() => {
-  formData.name = authStore.userName;
-});
 
 const showMessage = (msg, error = false) => {
   sysMessage.value = msg;
@@ -164,9 +163,7 @@ const showMessage = (msg, error = false) => {
   setTimeout(() => { sysMessage.value = ''; }, 3000);
 };
 
-// 💡 프로필 업데이트 함수 (백엔드 연동)
 const handleUpdateProfile = async () => {
-  // 1. 방어 로직: 이름도 안 바뀌고 사진도 그대로면 막기
   if (formData.name === authStore.userName && !selectedFile.value) {
     showMessage('변경된 내용이 없습니다.', true);
     return;
@@ -176,17 +173,14 @@ const handleUpdateProfile = async () => {
   sysMessage.value = '';
 
   try {
-    // 2. 파일을 전송하기 위해 FormData 객체 생성
     const submitData = new FormData();
     submitData.append('user_id', authStore.userId);
     submitData.append('name', formData.name);
     
-    // 선택된 파일이 있다면 추가
     if (selectedFile.value) {
       submitData.append('profile_image', selectedFile.value);
     }
 
-    // 💡 3. 백엔드 진짜 연동 시작!
     const res = await fetch(`${API_BASE_URL}/api/user/profile`, {
         method: 'PUT',
         body: submitData
@@ -194,28 +188,33 @@ const handleUpdateProfile = async () => {
     
     if (!res.ok) {
       const errorData = await res.json().catch(() => ({}));
+      // 💡 수정 1: errorDetail 이라는 없는 변수 때문에 생길 수 있는 에러 수정
+      console.error("서버 에러 상세:", errorData); 
       throw new Error(errorData.detail || '프로필 업데이트에 실패했습니다.');
     }
     
-    // 4. 백엔드에서 온 응답 데이터 받기
     const data = await res.json();
-
-    // 💡 5. 스토어 & 로컬 스토리지 완벽 업데이트 (서버가 준 진짜 정보로 갱신)
     authStore.userName = data.userName;
     localStorage.setItem('user_name', data.userName);
     
-    // 서버에서 진짜 이미지 URL(http://localhost:8000/static/...)이 넘어왔다면 반영
     if (data.picture) {
-        authStore.userPicture = data.picture; // http://localhost:8000/static/profiles/...
-        localStorage.setItem('user_picture', data.picture);
+        // 💡 이 부분이 반드시 들어가 있어야 브라우저가 새 사진으로 인식합니다!
+        const cleanUrl = data.picture.split('?')[0]; 
+        const timestamp = new Date().getTime(); // 현재 시간을 밀리초로 가져옴
+        const finalUrl = `${cleanUrl}?t=${timestamp}`; // 예: user_1.png?t=1713612345
+
+        authStore.userPicture = finalUrl;
+        localStorage.setItem('user_picture', finalUrl);
     }
     
-    // 💡 6. 임시 데이터 비우기 (중요: 연속 저장을 막기 위해 선택했던 파일 초기화)
     selectedFile.value = null;
+    imagePreview.value = null; 
+    if (fileInput.value) fileInput.value.value = '';
     
     showMessage('프로필 정보가 영구 저장되었습니다!');
 
   } catch (error) {
+    console.error("실제 에러 내용:", error);
     showMessage(error.message, true);
   } finally {
     isLoading.value = false;
