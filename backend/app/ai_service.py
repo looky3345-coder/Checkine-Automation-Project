@@ -1,12 +1,15 @@
-import google.generativeai as genai
+from google import genai  # 💡 예전의 import google.generativeai as genai 가 이렇게 바뀝니다!
 from sqlalchemy.orm import Session
 from datetime import datetime
 from models import Attendance
 from database import get_kst_now
 
+# 🚨 주의: 실제 서비스 배포 시 API 키는 .env 파일로 숨기는 것을 권장합니다!
 GEMINI_API_KEY = "AIzaSyA8pwd_frX0BpueSfdl34fCMr1jB3_7plE" 
-genai.configure(api_key=GEMINI_API_KEY)
-model = genai.GenerativeModel('gemini-2.5-flash')
+
+# 💡 모델 객체 생성 방식이 Client 인스턴스 방식으로 변경되었습니다.
+client = genai.Client(api_key=GEMINI_API_KEY)
+MODEL_ID = 'gemini-2.5-flash'
 
 def analyze_commute_pattern(db: Session, user_id: int, current_time: datetime):
     past_records = db.query(Attendance).filter(
@@ -48,11 +51,16 @@ def analyze_commute_pattern(db: Session, user_id: int, current_time: datetime):
     3. 이모지를 2개 이상 꼭 섞어줘.
     """
     try:
-        response = model.generate_content(prompt)
+        # 💡 호출 방식이 client.models.generate_content 로 변경되었습니다.
+        response = client.models.generate_content(
+            model=MODEL_ID,
+            contents=prompt
+        )
         return response.text.strip()
     except Exception as e:
-        print(f"GEMINI ERROR: {str(e)}") # 💡 터미널에 에러가 찍히는지 보세요.
+        print(f"GEMINI ERROR: {str(e)}") 
         return "AI 매니저가 잠시 디버깅 중이에요! 🛠️ 곧 위트 있는 분석을 가져올게요."
+
 
 def analyze_work_hours(db: Session, user_id: int, current_work_seconds: int):
     past_records = db.query(Attendance).filter(Attendance.user_id == user_id, Attendance.status == "DONE").order_by(Attendance.id.desc()).limit(5).all()
@@ -72,18 +80,27 @@ def analyze_work_hours(db: Session, user_id: int, current_work_seconds: int):
     QA 엔지니어들이 공감할 만한 퇴근 멘트(예: '오늘은 버그 없이 클린한 퇴근이네요!', '자동화 스크립트가 잘 돌아가길!')를 섞어서 짧게 한 문장으로 말해줘. 😊
     """
     try:
-        response = model.generate_content(prompt)
+        # 💡 여기도 신규 문법 적용
+        response = client.models.generate_content(
+            model=MODEL_ID,
+            contents=prompt
+        )
         return response.text.strip()
     except Exception as e:
-        print(f"GEMINI ERROR: {str(e)}") # 💡 터미널에 에러가 찍히는지 보세요.
+        print(f"GEMINI ERROR: {str(e)}") 
         return "AI 매니저가 잠시 디버깅 중이에요! 🛠️ 곧 위트 있는 분석을 가져올게요."
+
 
 def analyze_monthly_stats(total_days, avg_check_in, avg_work_hours, chart_data):
     recent_hours = [d["hours"] for d in chart_data]
     prompt = f"AI 매니저 'Checkine' 리포트 작성. 이번달 {total_days}일 출석, 평균출근 {avg_check_in}, 평균근무 {avg_work_hours}시간. 트렌드: {recent_hours}"
     try:
-        response = model.generate_content(prompt)
+        # 💡 여기도 신규 문법 적용
+        response = client.models.generate_content(
+            model=MODEL_ID,
+            contents=prompt
+        )
         return response.text.strip()
     except Exception as e:
-        print(f"GEMINI ERROR: {str(e)}") # 💡 터미널에 에러가 찍히는지 보세요.
+        print(f"GEMINI ERROR: {str(e)}") 
         return "AI 매니저가 잠시 디버깅 중이에요! 🛠️ 곧 위트 있는 분석을 가져올게요."

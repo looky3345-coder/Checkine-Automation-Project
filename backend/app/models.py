@@ -1,5 +1,6 @@
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, DateTime, Text, ForeignKey
 from database import Base
+import datetime
 
 class User(Base):
     __tablename__ = "users"
@@ -24,3 +25,13 @@ class Attendance(Base):
     work_seconds = Column(Integer, default=0)
     check_in_message = Column(String(255), nullable=True)
     check_out_message = Column(String(255), nullable=True)
+
+class MonthlyReport(Base):
+    __tablename__ = "monthly_reports"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    year_month = Column(String(7), index=True)  # 예: "2026-04"
+    report_content = Column(Text, nullable=False)
+    # 💡 오늘 이미 분석했는지 확인하기 위해 필요합니다.
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)

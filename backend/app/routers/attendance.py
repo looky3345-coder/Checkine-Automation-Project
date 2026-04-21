@@ -4,6 +4,7 @@ from database import get_db, get_kst_now
 from models import Attendance
 from schema import CheckInRequest, CheckOutRequest
 from ai_service import analyze_commute_pattern, analyze_work_hours, analyze_monthly_stats
+from models import MonthlyReport
 
 router = APIRouter(prefix="/api/attendance", tags=["Attendance"])
 
@@ -44,17 +45,79 @@ def get_monthly_calendar(user_id: int, year: str, month: str, db: Session = Depe
     data = [{"id": r.id, "date": r.date, "status": r.status, "check_in_time": r.check_in_time.strftime("%H:%M") if r.check_in_time else None, "check_out_time": r.check_out_time.strftime("%H:%M") if r.check_out_time else None, "check_in_message": r.check_in_message, "check_out_message": r.check_out_message} for r in records]
     return {"year": year, "month": month, "total_days": len(records), "records": data}
 
+# routers/attendance.py
+
 @router.get("/stats/{user_id}")
 def get_user_stats(user_id: int, db: Session = Depends(get_db)):
     today = get_kst_now()
-    records = db.query(Attendance).filter(Attendance.user_id == user_id, Attendance.check_in_time >= today.replace(day=1, hour=0, minute=0)).all()
-    if not records: return {"has_data": False}
+    current_month = today.strftime("%Y-%m")
     
+    # 1. 이번 달 전체 기록 조회
+    records = db.query(Attendance).filter(
+        Attendance.user_id == user_id, 
+        Attendance.date.startswith(current_month)
+    ).all()
+    
+    if not records: 
+        return {"has_data": False}
+
+    # --- [계산 로직 시작] ---
     total_days = len(records)
-    total_seconds = sum(r.work_seconds for r in records if r.work_seconds)
-    avg_hours = round((total_seconds / total_days) / 3600, 1)
+    total_seconds = sum((r.work_seconds or 0) for r in records)
+    total_work_hours = round(total_seconds / 3600, 1)
+    avg_hours = round(total_work_hours / total_days, 1)
     
+    # 평균 출근 시간 계산 (HH:MM 포맷)
+    check_in_times = [r.check_in_time for r in records if r.check_in_time]
+    if check_in_times:
+        avg_minutes = sum(t.hour * 60 + t.minute for t in check_in_times) / len(check_in_times)
+        avg_check_in = f"{int(avg_minutes // 60):02d}:{int(avg_minutes % 60):02d}"
+    else:
+        avg_check_in = "--:--"
+
+    # 최근 7일 차트 데이터 준비
     recent = db.query(Attendance).filter(Attendance.user_id == user_id).order_by(Attendance.date.desc()).limit(7).all()
-    chart = [{"date": r.date[5:], "hours": round(r.work_seconds / 3600, 1)} for r in reversed(recent)]
-    
-    return {"has_data": True, "summary": {"total_days": total_days, "avg_work_hours": avg_hours}, "chart_data": chart, "ai_report": analyze_monthly_stats(total_days, "09:00", avg_hours, chart)}
+    chart = [{"date": r.date[5:], "hours": round((r.work_seconds or 0) / 3600, 1)} for r in reversed(recent)]
+    # --- [계산 로직 끝] ---
+
+    # 2. 💡 캐싱 로직: 오늘 이미 생성된 리포트가 있는지 확인
+    existing_report = db.query(MonthlyReport).filter(
+        MonthlyReport.user_id == user_id,
+        MonthlyReport.year_month == current_month
+    ).first()
+
+    # 리포트가 있고, 마지막 업데이트가 '오늘'인 경우
+    if existing_report and existing_report.updated_at.date() == today.date():
+        ai_report = existing_report.report_content
+        print(f"DEBUG: [{user_id}] 캐시된 리포트 사용")
+    else:
+        # 캐시가 없으면 Gemini 호출
+        ai_report = analyze_monthly_stats(total_days, avg_check_in, avg_hours, chart)
+        
+        if existing_report:
+            existing_report.report_content = ai_report
+            existing_report.updated_at = today # 시간 갱신
+        else:
+            new_report = MonthlyReport(
+                user_id=user_id,
+                year_month=current_month,
+                report_content=ai_report,
+                updated_at=today
+            )
+            db.add(new_report)
+        
+        db.commit()
+        print(f"DEBUG: [{user_id}] 신규 AI 리포트 생성 완료")
+
+    # 3. 프론트엔드 규격에 맞춰 리턴
+    return {
+        "has_data": True,
+        "summary": {
+            "total_days": total_days,
+            "avg_work_hours": avg_hours,
+            "total_work_hours": total_work_hours,
+            "avg_check_in": avg_check_in
+        },
+        "chart_data": chart,
+        "ai_report": ai_report
+    }
