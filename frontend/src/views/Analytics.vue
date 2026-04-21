@@ -104,7 +104,7 @@
     <div style="padding: 40px; font-family: 'Malgun Gothic', sans-serif; background: white;">
       <h1 style="text-align: center; font-size: 28px; border-bottom: 2px solid #000; padding-bottom: 20px; margin-bottom: 20px;">AI 근무 분석 리포트</h1>
       <div style="display: flex; justify-content: space-between; font-size: 12px; color: #666;">
-        <span>대상: {{ userId }}님</span>
+        <span>대상: {{ userName }}님</span>
         <span>출력일: {{ new Date().toLocaleDateString() }}</span>
       </div>
       
@@ -132,6 +132,7 @@ import html2pdf from 'html2pdf.js'; // 💡 라이브러리 추가
 
 const stats = ref(null);
 const userId = localStorage.getItem('user_id') || '사용자';
+const userName = localStorage.getItem('user_name') || '';
 const isPreviewOpen = ref(false); // 모달창 열림/닫힘 상태
 const pdfUrl = ref(''); // 생성된 PDF의 가상 URL
 const isGenerating = ref(false); // 로딩 스피너 상태
@@ -185,7 +186,7 @@ const printPDF = async () => {
 
   const options = {
     margin: 15,
-    filename: `AI_Report_${userId}.pdf`,
+    filename: `AI_Report_${userName.value}.pdf`,
     image: { type: 'jpg', quality: 0.98 },
     html2canvas: { scale: 2, useCORS: true, logging: false },
     jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
@@ -206,7 +207,7 @@ const downloadPDF = () => {
   // 가상 URL을 활용해 강제 다운로드 트리거
   const link = document.createElement('a');
   link.href = pdfUrl.value;
-  link.download = `AI_Report_${userId}.pdf`;
+  link.download = `AI_Report_${userName}.pdf`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -220,6 +221,7 @@ onMounted(async () => {
   try {
     const res = await fetch(`http://localhost:8000/api/attendance/stats/${userId}`);
     stats.value = await res.json();
+    userName.value = data.user_name;
   } catch (error) {
     console.error("통계 데이터 로드 실패:", error);
   }

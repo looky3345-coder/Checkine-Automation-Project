@@ -4,7 +4,7 @@ from database import get_db, get_kst_now
 from models import Attendance
 from schema import CheckInRequest, CheckOutRequest
 from ai_service import analyze_commute_pattern, analyze_work_hours, analyze_monthly_stats
-from models import MonthlyReport
+from models import MonthlyReport, User
 
 router = APIRouter(prefix="/api/attendance", tags=["Attendance"])
 
@@ -52,14 +52,20 @@ def get_user_stats(user_id: int, db: Session = Depends(get_db)):
     today = get_kst_now()
     current_month = today.strftime("%Y-%m")
     
-    # 1. 이번 달 전체 기록 조회
+    # 💡 1. 사용자 정보 조회 (이름 가져오기)
+    user = db.query(User).filter(User.id == user_id).first()
+    # DB의 실제 컬럼명에 맞게 user.name 또는 user.username 등으로 수정해 주세요.
+    user_name = user.name if user else "사용자" 
+
+    # 2. 이번 달 전체 기록 조회
     records = db.query(Attendance).filter(
         Attendance.user_id == user_id, 
         Attendance.date.startswith(current_month)
     ).all()
     
     if not records: 
-        return {"has_data": False}
+        # 💡 기록이 없더라도 이름은 프론트엔드에 전달하는 것이 좋습니다.
+        return {"has_data": False, "user_name": user_name} 
 
     # --- [계산 로직 시작] ---
     total_days = len(records)
@@ -80,23 +86,23 @@ def get_user_stats(user_id: int, db: Session = Depends(get_db)):
     chart = [{"date": r.date[5:], "hours": round((r.work_seconds or 0) / 3600, 1)} for r in reversed(recent)]
     # --- [계산 로직 끝] ---
 
-    # 2. 💡 캐싱 로직: 오늘 이미 생성된 리포트가 있는지 확인
+    # 3. 캐싱 로직: 오늘 이미 생성된 리포트가 있는지 확인
     existing_report = db.query(MonthlyReport).filter(
         MonthlyReport.user_id == user_id,
         MonthlyReport.year_month == current_month
     ).first()
 
-    # 리포트가 있고, 마지막 업데이트가 '오늘'인 경우
     if existing_report and existing_report.updated_at.date() == today.date():
         ai_report = existing_report.report_content
-        print(f"DEBUG: [{user_id}] 캐시된 리포트 사용")
+        print(f"DEBUG: [{user_name}({user_id})] 캐시된 리포트 사용")
     else:
-        # 캐시가 없으면 Gemini 호출
+        # 💡 팁: analyze_monthly_stats 함수에 user_name을 인자로 넘겨주면, 
+        # AI가 "홍길동님의 리포트입니다" 하고 더 똑똑하게 대답할 수 있습니다!
         ai_report = analyze_monthly_stats(total_days, avg_check_in, avg_hours, chart)
         
         if existing_report:
             existing_report.report_content = ai_report
-            existing_report.updated_at = today # 시간 갱신
+            existing_report.updated_at = today 
         else:
             new_report = MonthlyReport(
                 user_id=user_id,
@@ -107,11 +113,12 @@ def get_user_stats(user_id: int, db: Session = Depends(get_db)):
             db.add(new_report)
         
         db.commit()
-        print(f"DEBUG: [{user_id}] 신규 AI 리포트 생성 완료")
+        print(f"DEBUG: [{user_name}({user_id})] 신규 AI 리포트 생성 완료")
 
-    # 3. 프론트엔드 규격에 맞춰 리턴
+    # 4. 프론트엔드 규격에 맞춰 리턴
     return {
         "has_data": True,
+        "user_name": user_name, # 💡 최종 반환 데이터에 이름 추가!
         "summary": {
             "total_days": total_days,
             "avg_work_hours": avg_hours,

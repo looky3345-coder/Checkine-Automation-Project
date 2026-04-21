@@ -3,13 +3,40 @@ from sqlalchemy.orm import Session
 from datetime import datetime
 from models import Attendance
 from database import get_kst_now
-
+from google.genai.errors import APIError
+import time
 # 🚨 주의: 실제 서비스 배포 시 API 키는 .env 파일로 숨기는 것을 권장합니다!
 GEMINI_API_KEY = "AIzaSyA8pwd_frX0BpueSfdl34fCMr1jB3_7plE" 
 
 # 💡 모델 객체 생성 방식이 Client 인스턴스 방식으로 변경되었습니다.
 client = genai.Client(api_key=GEMINI_API_KEY)
-MODEL_ID = 'gemini-2.5-flash'
+MODEL_ID = 'gemini-2.5-flash-lite'
+
+def generate_with_retry(prompt, max_retries=3):
+    """503 에러 발생 시 최대 max_retries 만큼 재시도하는 래퍼 함수"""
+    for attempt in range(max_retries):
+        try:
+            response = client.models.generate_content(
+                model=MODEL_ID,
+                contents=prompt
+            )
+            return response.text.strip()
+            
+        except APIError as e:
+            # 에러 코드가 503(서버 과부하)이거나 429(일시적 속도 제한)일 때만 재시도
+            if e.code in [503, 429]:
+                wait_time = 2 ** attempt  # 1초 -> 2초 -> 4초 점진적으로 대기 시간 증가
+                print(f"서버 과부하 감지 (503). {wait_time}초 후 재시도 합니다... ({attempt + 1}/{max_retries})")
+                time.sleep(wait_time)
+                continue
+            else:
+                # 권한 에러(401) 등은 재시도해도 안 되므로 즉시 예외 발생
+                raise e
+        except Exception as e:
+            raise e
+
+    # 지정된 횟수를 모두 소진하면 최종 에러 발생시켜 except 블록으로 넘김
+    raise Exception("Gemini 서버가 현재 응답할 수 없습니다.")
 
 def analyze_commute_pattern(db: Session, user_id: int, current_time: datetime):
     past_records = db.query(Attendance).filter(
@@ -93,9 +120,27 @@ def analyze_work_hours(db: Session, user_id: int, current_work_seconds: int):
 
 def analyze_monthly_stats(total_days, avg_check_in, avg_work_hours, chart_data):
     recent_hours = [d["hours"] for d in chart_data]
-    prompt = f"AI 매니저 'Checkine' 리포트 작성. 이번달 {total_days}일 출석, 평균출근 {avg_check_in}, 평균근무 {avg_work_hours}시간. 트렌드: {recent_hours}"
+    
+    # 💡 1. 현재 한국 시간 기준으로 연도와 월 추출
+    today = get_kst_now()
+    current_year = today.year
+    current_month = today.month
+
+    # 💡 2. 프롬프트에 명시적으로 보고서 기준 날짜를 박아줍니다.
+    prompt = f"""
+    AI 매니저 'Checkine' 월간 리포트를 마크다운 형식으로 작성해줘. 
+    
+    [보고서 기본 데이터]
+    - 보고 기준 연월: {current_year}년 {current_month}월
+    - 총 출석: {total_days}일
+    - 평균 출근 시간: {avg_check_in}
+    - 평균 근무 시간: {avg_work_hours}시간
+    - 최근 근무 시간 트렌드: {recent_hours}
+    
+    주의: 반드시 주어진 '보고 기준 연월'을 사용하여 리포트 제목과 기간을 명시할 것.
+    """
+    
     try:
-        # 💡 여기도 신규 문법 적용
         response = client.models.generate_content(
             model=MODEL_ID,
             contents=prompt
