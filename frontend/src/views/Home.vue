@@ -21,10 +21,39 @@
 
       <main class="flex-1 overflow-y-auto p-6 scroll-smooth">
         
-        <div v-if="activeItem === '메인 페이지'" class="flex flex-col items-center justify-center min-h-[70vh] p-4 text-center">
-           <h1 class="text-3xl font-bold text-zinc-800 dark:text-zinc-100 transition-colors">Smart AI Engine, Checkine</h1>
-           <p class="mt-2 text-zinc-500 dark:text-zinc-400">프로젝트 소개글...</p>
+        <div v-if="activeItem === '메인 페이지'" class="relative flex flex-col items-center justify-center min-h-[75vh] p-4 text-center overflow-hidden w-full">
+  
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-gradient-to-tr from-indigo-100/40 via-purple-50/30 to-blue-50/40 rounded-full blur-[100px] pointer-events-none"></div>
+
+        <div class="z-10 space-y-8 animate-fade-in-up">
+          
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/80 backdrop-blur-md border border-indigo-100 text-indigo-600 text-[12px] font-bold shadow-sm mb-4">
+            <div class="size-2 bg-indigo-500 rounded-full animate-pulse"></div>
+            Smart Attendance Service
+          </div>
+
+          <h1 class="text-4xl md:text-6xl font-black text-zinc-900 tracking-tight leading-tight">
+            Project <br/>
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500">
+              Checkine Dashboard
+            </span>
+          </h1>
+
+          <div class="min-h-[1.5rem] mt-4">
+            <p class="text-lg text-zinc-500 dark:text-zinc-400 font-medium break-keep">
+              {{ typedText }}<span class="inline-block w-[2px] h-5 ml-1 bg-indigo-400 animate-pulse align-middle"></span>
+            </p>
+          </div>
+
+          <div class="flex flex-wrap justify-center gap-3 mt-12 opacity-0 animate-fade-in-up" style="animation-delay: 0.8s; animation-fill-mode: forwards;">
+            <div v-for="feature in ['Deep Work 분석', '슬랙 연동 리포트', '근태 관리']" :key="feature"
+                class="px-5 py-3 bg-white/60 backdrop-blur-sm border border-zinc-100 rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 text-sm font-bold text-zinc-700">
+              {{ feature }}
+            </div>
+          </div>
+          
         </div>
+      </div>
         <div v-else-if="activeItem === 'Login'" class="flex items-center justify-center min-h-[70vh]">
           <LoginView />
         </div>
@@ -159,6 +188,10 @@ const authStore = useAuthStore();
 const isSidebarOpen = ref(true);
 const activeItem = ref(authStore.isLoggedIn ? "Check" : "Home");
 
+const typedText = ref('');
+const fullText = "AI와 함께하는 근태 관리 서비스, 당신과 함께합니다.";
+let charIndex = 0;
+
 watch(() => authStore.isLoggedIn, (newValue) => {
   if (newValue === true) {
     activeItem.value = 'Check';
@@ -189,17 +222,36 @@ onMounted(() => {
   
   // 로그인 상태라면 화면 이동
   if (authStore.isLoggedIn) {
-    activeItem.value = 'Check';
+    activeItem.value = '메인 페이지';
   }
+  const typeEffect = () => {
+    if (charIndex < fullText.length) {
+      typedText.value += fullText.charAt(charIndex);
+      charIndex++;
+      setTimeout(typeEffect, 60); // 타이핑 속도 (ms)
+    }
+  };
+  
+  // 페이지 진입 후 약간의 딜레이 뒤에 시작
+  setTimeout(typeEffect, 600);
 });
 </script>
 
 <style scoped>
 .animate-fade-in-up {
-  animation: fadeInUp 0.5s ease-out forwards;
+  animation: fadeInUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
 @keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(25px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.bg-clip-text {
+  -webkit-background-clip: text;
 }
 </style>

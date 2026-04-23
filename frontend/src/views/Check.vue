@@ -1,19 +1,19 @@
 <template>
   <div class="max-w-5xl mx-auto space-y-6">
     <div>
-      <h1 class="text-2xl font-bold text-zinc-800">Attendance Check</h1>
-      <p class="text-sm text-zinc-500 mt-1">오늘의 근태 상태를 기록하고 관리하세요.</p>
+      <h1 class="text-2xl font-bold text-zinc-800 dark:text-zinc-100 transition-colors">Attendance Check</h1>
+      <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1 transition-colors">오늘의 근태 상태를 기록하고 관리하세요.</p>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-      <div class="md:col-span-2 bg-white border border-zinc-200 rounded-2xl p-8 shadow-sm flex flex-col items-center justify-center space-y-6">
+      <div class="md:col-span-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-8 shadow-sm flex flex-col items-center justify-center space-y-6 transition-colors">
         
         <div class="text-center">
-          <p class="text-lg font-medium text-zinc-500">{{ currentDate }}</p>
-          <p class="text-5xl font-bold text-zinc-800 tracking-tight mt-2">{{ currentTime }}</p>
+          <p class="text-lg font-medium text-zinc-500 dark:text-zinc-400">{{ currentDate }}</p>
+          <p class="text-5xl font-bold text-zinc-800 dark:text-zinc-100 tracking-tight mt-2">{{ currentTime }}</p>
         </div>
 
-        <div class="flex items-center space-x-2 text-sm text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-full">
+        <div class="flex items-center space-x-2 text-sm text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30 border border-transparent dark:border-emerald-800/50 px-3 py-1.5 rounded-full transition-colors">
           <Wifi class="size-4" />
           <span class="font-medium">사내 네트워크 연결됨</span>
         </div>
@@ -23,7 +23,7 @@
             @click="clockIn" 
             :disabled="status !== 'BEFORE_WORK' || isLoading"
             class="flex-1 py-4 rounded-xl font-bold text-lg transition-all flex items-center justify-center gap-2"
-            :class="status === 'BEFORE_WORK' && !isLoading ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-md' : 'bg-zinc-100 text-zinc-400 cursor-not-allowed'"
+            :class="status === 'BEFORE_WORK' && !isLoading ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-md' : 'bg-zinc-100 dark:bg-zinc-700/50 text-zinc-400 dark:text-zinc-500 cursor-not-allowed'"
           >
             <Loader2 v-if="isLoading && status === 'BEFORE_WORK'" class="size-5 animate-spin" />
             {{ isLoading && status === 'BEFORE_WORK' ? '분석 중...' : '출근하기' }}
@@ -33,7 +33,7 @@
             @click="clockOut" 
             :disabled="status !== 'WORKING' || isLoading"
             class="flex-1 py-4 rounded-xl font-bold text-lg transition-all flex items-center justify-center gap-2"
-            :class="status === 'WORKING' && !isLoading ? 'bg-zinc-800 text-white hover:bg-zinc-900 shadow-md' : 'bg-zinc-100 text-zinc-400 cursor-not-allowed'"
+            :class="status === 'WORKING' && !isLoading ? 'bg-zinc-800 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:bg-zinc-900 dark:hover:bg-white shadow-md' : 'bg-zinc-100 dark:bg-zinc-700/50 text-zinc-400 dark:text-zinc-500 cursor-not-allowed'"
           >
             <Loader2 v-if="isLoading && status === 'WORKING'" class="size-5 animate-spin" />
             {{ isLoading && status === 'WORKING' ? '분석 중...' : '퇴근하기' }}
@@ -41,27 +41,27 @@
         </div>
 
         <div v-if="isLoading" class="w-full max-w-md mt-6 animate-pulse">
-          <div class="bg-zinc-50 border border-zinc-100 rounded-2xl p-5 flex items-center gap-4">
-            <div class="bg-zinc-200 p-2.5 rounded-xl shrink-0">
-              <Sparkles class="size-5 text-zinc-300" />
+          <div class="bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-700/50 rounded-2xl p-5 flex items-center gap-4 transition-colors">
+            <div class="bg-zinc-200 dark:bg-zinc-700 p-2.5 rounded-xl shrink-0">
+              <Sparkles class="size-5 text-zinc-300 dark:text-zinc-500" />
             </div>
             <div class="flex-1 space-y-2">
-              <div class="h-3 bg-zinc-200 rounded w-1/4"></div>
-              <div class="h-3 bg-zinc-200 rounded w-full"></div>
+              <div class="h-3 bg-zinc-200 dark:bg-zinc-700 rounded w-1/4"></div>
+              <div class="h-3 bg-zinc-200 dark:bg-zinc-700 rounded w-full"></div>
             </div>
           </div>
         </div>
 
         <div v-if="checkInAiMessage && !isLoading" class="w-full max-w-md mt-6 text-left animate-fade-in-up">
-          <div class="bg-indigo-50/80 border border-indigo-100 rounded-2xl p-5 shadow-sm relative overflow-hidden">
-            <div class="absolute -right-4 -top-4 w-16 h-16 bg-indigo-200/50 rounded-full blur-xl"></div>
+          <div class="bg-indigo-50/80 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800/50 rounded-2xl p-5 shadow-sm relative overflow-hidden transition-colors">
+            <div class="absolute -right-4 -top-4 w-16 h-16 bg-indigo-200/50 dark:bg-indigo-900/40 rounded-full blur-xl"></div>
             <div class="relative z-10 flex items-start gap-4">
-              <div class="bg-indigo-100 text-indigo-600 p-2.5 rounded-xl shrink-0 shadow-sm">
+              <div class="bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 p-2.5 rounded-xl shrink-0 shadow-sm transition-colors">
                 <Sparkles class="size-5" />
               </div>
               <div>
-                <h4 class="text-sm font-bold text-indigo-900 mb-1 tracking-tight">AI 출근 패턴 분석</h4>
-                <p class="text-[0.95rem] text-indigo-800 leading-relaxed break-keep">
+                <h4 class="text-sm font-bold text-indigo-900 dark:text-indigo-300 mb-1 tracking-tight">AI 출근 패턴 분석</h4>
+                <p class="text-[0.95rem] text-indigo-800 dark:text-indigo-200/80 leading-relaxed break-keep">
                   {{ checkInAiMessage }}
                 </p>
               </div>
@@ -70,15 +70,15 @@
         </div>
 
         <div v-if="checkOutAiMessage && !isLoading" class="w-full max-w-md mt-4 text-left animate-fade-in-up" style="animation-delay: 100ms;">
-          <div class="bg-emerald-50/80 border border-emerald-100 rounded-2xl p-5 shadow-sm relative overflow-hidden">
-            <div class="absolute -right-4 -top-4 w-16 h-16 bg-emerald-200/50 rounded-full blur-xl"></div>
+          <div class="bg-emerald-50/80 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-800/50 rounded-2xl p-5 shadow-sm relative overflow-hidden transition-colors">
+            <div class="absolute -right-4 -top-4 w-16 h-16 bg-emerald-200/50 dark:bg-emerald-900/40 rounded-full blur-xl"></div>
             <div class="relative z-10 flex items-start gap-4">
-              <div class="bg-emerald-100 text-emerald-600 p-2.5 rounded-xl shrink-0 shadow-sm">
+              <div class="bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 p-2.5 rounded-xl shrink-0 shadow-sm transition-colors">
                 <Sparkles class="size-5" />
               </div>
               <div>
-                <h4 class="text-sm font-bold text-emerald-900 mb-1 tracking-tight">AI 퇴근 패턴 분석</h4>
-                <p class="text-[0.95rem] text-emerald-800 leading-relaxed break-keep">
+                <h4 class="text-sm font-bold text-emerald-900 dark:text-emerald-300 mb-1 tracking-tight">AI 퇴근 패턴 분석</h4>
+                <p class="text-[0.95rem] text-emerald-800 dark:text-emerald-200/80 leading-relaxed break-keep">
                   {{ checkOutAiMessage }}
                 </p>
               </div>
@@ -87,34 +87,34 @@
         </div>
         
         <div v-if="status === 'WORKING'" class="text-center animate-fade-in mt-6">
-          <p class="text-sm text-zinc-500 mb-1">오늘 근무한 시간</p>
-          <p class="text-3xl font-semibold text-blue-600 font-mono">{{ workDuration }}</p>
+          <p class="text-sm text-zinc-500 dark:text-zinc-400 mb-1 transition-colors">오늘 근무한 시간</p>
+          <p class="text-3xl font-semibold text-blue-600 dark:text-blue-400 font-mono transition-colors">{{ workDuration }}</p>
         </div>
       </div>
       
-      <div class="bg-white border border-zinc-200 rounded-2xl p-6 shadow-sm flex flex-col space-y-4">
-        <h3 class="font-semibold text-zinc-800 flex items-center gap-2">
+      <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-6 shadow-sm flex flex-col space-y-4 transition-colors">
+        <h3 class="font-semibold text-zinc-800 dark:text-zinc-100 flex items-center gap-2 transition-colors">
           <User class="size-5" /> 오늘의 기록
         </h3>
         
         <div class="space-y-4 flex-1">
-          <div class="flex justify-between items-center border-b border-zinc-100 pb-3">
-            <span class="text-zinc-500">출근 시간</span>
-            <span class="font-medium text-zinc-800" v-if="checkInTime">{{ checkInTime }}</span>
-            <span class="text-zinc-300" v-else>--:--</span>
+          <div class="flex justify-between items-center border-b border-zinc-100 dark:border-zinc-700 pb-3 transition-colors">
+            <span class="text-zinc-500 dark:text-zinc-400">출근 시간</span>
+            <span class="font-medium text-zinc-800 dark:text-zinc-100" v-if="checkInTime">{{ checkInTime }}</span>
+            <span class="text-zinc-300 dark:text-zinc-600" v-else>--:--</span>
           </div>
-          <div class="flex justify-between items-center border-b border-zinc-100 pb-3">
-            <span class="text-zinc-500">퇴근 시간</span>
-            <span class="font-medium text-zinc-800" v-if="checkOutTime">{{ checkOutTime }}</span>
-            <span class="text-zinc-300" v-else>--:--</span>
+          <div class="flex justify-between items-center border-b border-zinc-100 dark:border-zinc-700 pb-3 transition-colors">
+            <span class="text-zinc-500 dark:text-zinc-400">퇴근 시간</span>
+            <span class="font-medium text-zinc-800 dark:text-zinc-100" v-if="checkOutTime">{{ checkOutTime }}</span>
+            <span class="text-zinc-300 dark:text-zinc-600" v-else>--:--</span>
           </div>
           <div class="flex justify-between items-center pb-3">
-            <span class="text-zinc-500">현재 상태</span>
-            <span class="px-2.5 py-1 text-xs font-semibold rounded-full"
+            <span class="text-zinc-500 dark:text-zinc-400">현재 상태</span>
+            <span class="px-2.5 py-1 text-xs font-semibold rounded-full transition-colors"
                   :class="{
-                    'bg-zinc-100 text-zinc-500': status === 'BEFORE_WORK',
-                    'bg-blue-100 text-blue-700': status === 'WORKING',
-                    'bg-emerald-100 text-emerald-700': status === 'DONE'
+                    'bg-zinc-100 text-zinc-500 dark:bg-zinc-700 dark:text-zinc-300': status === 'BEFORE_WORK',
+                    'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400': status === 'WORKING',
+                    'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400': status === 'DONE'
                   }">
               {{ statusText }}
             </span>

@@ -1,63 +1,63 @@
 <template>
   <div class="max-w-5xl mx-auto space-y-8 animate-fade-in-up">
     <div>
-      <h1 class="text-2xl font-bold text-zinc-800 tracking-tight">Analytics</h1>
-      <p class="text-sm text-zinc-500 mt-1">나의 근무 패턴과 성실도를 데이터로 확인하세요.</p>
+      <h1 class="text-2xl font-bold text-zinc-800 dark:text-zinc-100 transition-colors tracking-tight">Analytics</h1>
+      <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1 transition-colors">나의 근무 패턴과 성실도를 데이터로 확인하세요.</p>
     </div>
 
     <div v-if="stats" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
       <div v-for="item in summaryItems" :key="item.label" 
-           class="bg-white border border-zinc-200 p-6 rounded-2xl shadow-sm hover:border-zinc-300 transition-colors">
+           class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 p-6 rounded-2xl shadow-sm hover:border-zinc-300 dark:hover:border-zinc-500 transition-colors">
         <div class="flex items-center justify-between mb-3">
-          <p class="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">{{ item.label }}</p>
-          <component :is="item.icon" :class="['size-4', item.color]" />
+          <p class="text-[11px] font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">{{ item.label }}</p>
+          <component :is="item.icon" :class="['size-4 transition-colors', item.color]" />
         </div>
-        <p class="text-2xl font-black text-zinc-900">{{ item.value }}</p>
+        <p class="text-2xl font-black text-zinc-900 dark:text-zinc-100 transition-colors">{{ item.value }}</p>
       </div>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-      <div class="md:col-span-2 bg-white border border-zinc-200 rounded-3xl p-8 shadow-sm">
+      <div class="md:col-span-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-3xl p-8 shadow-sm transition-colors">
         <div class="flex justify-between items-start mb-8">
           <div>
-            <h3 class="text-lg font-bold text-zinc-800">최근 근무 시간 트렌드</h3>
-            <p class="text-xs text-zinc-400 mt-1">마우스를 올리면 상세 시간을 확인할 수 있습니다.</p>
+            <h3 class="text-lg font-bold text-zinc-800 dark:text-zinc-100 transition-colors">최근 근무 시간 트렌드</h3>
+            <p class="text-xs text-zinc-400 dark:text-zinc-500 mt-1 transition-colors">마우스를 올리면 상세 시간을 확인할 수 있습니다.</p>
           </div>
         </div>
         
-        <div class="flex items-end justify-around h-56 border-b border-zinc-100 pb-2 mt-4 relative">
+        <div class="flex items-end justify-around h-56 border-b border-zinc-100 dark:border-zinc-700/50 pb-2 mt-4 relative transition-colors">
           <div v-for="item in stats?.chart_data" :key="item.date" 
                class="w-12 sm:w-16 flex flex-col items-center justify-end h-full gap-2 group cursor-pointer">
             <div class="absolute bottom-full mb-2 opacity-0 group-hover:opacity-100 transition-all pointer-events-none">
-              <div class="bg-zinc-800 text-white text-[10px] px-2 py-1 rounded shadow-xl font-bold">
+              <div class="bg-zinc-800 dark:bg-zinc-100 text-white dark:text-zinc-900 text-[10px] px-2 py-1 rounded shadow-xl font-bold transition-colors">
                 {{ item.hours }}시간 근무
               </div>
             </div>
             
-            <div class="w-full bg-violet-400 rounded-t-lg transition-all duration-500 group-hover:bg-indigo-600 group-hover:scale-x-110"
+            <div class="w-full bg-violet-400 dark:bg-violet-500/80 rounded-t-lg transition-all duration-500 group-hover:bg-indigo-600 dark:group-hover:bg-indigo-400 group-hover:scale-x-110"
                  :style="{ height: `${Math.max((item.hours / 15) * 100, 4)}%` }">
             </div>
-            <span class="text-[10px] font-bold text-zinc-400 group-hover:text-zinc-800 transition-colors">{{ item.date }}</span>
+            <span class="text-[10px] font-bold text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-800 dark:group-hover:text-zinc-200 transition-colors">{{ item.date }}</span>
           </div>
         </div>
       </div>
 
-      <div id="pdf-report-area" class="bg-indigo-50 border border-indigo-100 rounded-3xl p-8 shadow-sm relative overflow-hidden flex flex-col h-full min-h-[400px]">
-        <Sparkles class="absolute -top-2 -right-2 size-20 text-indigo-200 opacity-30 rotate-12" />
+      <div id="pdf-report-area" class="bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800/50 rounded-3xl p-8 shadow-sm relative overflow-hidden flex flex-col h-full min-h-[400px] transition-colors">
+        <Sparkles class="absolute -top-2 -right-2 size-20 text-indigo-200 dark:text-indigo-800/30 opacity-30 rotate-12 transition-colors" />
         
-        <div class="flex flex-col flex-1 bg-indigo-50 p-2 rounded-xl">
-          <h3 class="text-lg font-bold text-indigo-900 mb-6 flex items-center gap-2 z-10">
-            <div class="bg-indigo-600 p-1.5 rounded-lg"><Sparkles class="size-4 text-white" /></div>
+        <div class="flex flex-col flex-1 bg-indigo-50 dark:bg-transparent p-2 rounded-xl transition-colors">
+          <h3 class="text-lg font-bold text-indigo-900 dark:text-indigo-300 mb-6 flex items-center gap-2 z-10 transition-colors">
+            <div class="bg-indigo-600 dark:bg-indigo-500/50 p-1.5 rounded-lg transition-colors"><Sparkles class="size-4 text-white dark:text-indigo-200" /></div>
             AI 종합 리포트
           </h3>
           
           <div v-if="!stats?.ai_report" class="flex-1 flex flex-col items-center justify-center space-y-4 z-10">
-             <div class="size-10 border-4 border-indigo-100 border-t-indigo-600 rounded-full animate-spin"></div>
-             <p class="text-sm font-bold text-indigo-400">분석 중...</p>
+             <div class="size-10 border-4 border-indigo-100 dark:border-indigo-800/50 border-t-indigo-600 dark:border-t-indigo-400 rounded-full animate-spin transition-colors"></div>
+             <p class="text-sm font-bold text-indigo-400 dark:text-indigo-500 transition-colors">분석 중...</p>
           </div>
           
           <div v-else class="flex-1 custom-scrollbar z-10 pr-2">
-            <div class="text-[0.9rem] text-indigo-800/90 leading-[1.8] break-keep prose prose-indigo max-w-none"
+            <div class="text-[0.9rem] text-indigo-800/90 dark:text-indigo-200/90 leading-[1.8] break-keep prose prose-indigo dark:prose-invert max-w-none transition-colors"
                  v-html="formattedAiReport"></div>
           </div>
         </div>
@@ -65,41 +65,43 @@
         <button 
         @click="openPreview"
         :disabled="!stats?.ai_report || isGenerating"
-        class="no-print mt-6 w-full py-4 bg-white hover:bg-indigo-600 hover:text-white text-indigo-700 border border-indigo-200 rounded-2xl text-sm font-bold transition-all z-10 shadow-sm flex justify-center items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
-        <span v-if="isGenerating" class="size-4 border-2 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></span>
+        class="no-print mt-6 w-full py-4 bg-white dark:bg-zinc-800 hover:bg-indigo-600 dark:hover:bg-indigo-500 hover:text-white text-indigo-700 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/50 rounded-2xl text-sm font-bold transition-all z-10 shadow-sm flex justify-center items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+        <span v-if="isGenerating" class="size-4 border-2 border-indigo-200 dark:border-indigo-700 border-t-indigo-600 dark:border-t-indigo-400 rounded-full animate-spin transition-colors"></span>
         <Download v-else class="size-4" />
         {{ isGenerating ? 'PDF 생성 중...' : '상세 분석 PDF 미리보기' }}
       </button>
       </div>
     </div>
   </div>
-  <div v-if="isPreviewOpen" class="fixed inset-0 z-[99999] flex items-center justify-center bg-zinc-900/50 backdrop-blur-sm">
-  <div class="bg-white rounded-3xl w-[95%] max-w-4xl h-[85vh] flex flex-col overflow-hidden shadow-2xl animate-fade-in-up">
-    
-    <div class="flex justify-between items-center px-6 py-4 border-b border-zinc-100">
-      <h2 class="text-lg font-bold text-zinc-800 flex items-center gap-2">
-        <span class="bg-indigo-100 p-1.5 rounded-lg"><Download class="size-4 text-indigo-600" /></span>
-        리포트 미리보기
-      </h2>
-      <button @click="isPreviewOpen = false" class="text-zinc-400 hover:text-zinc-800 text-sm font-bold px-3 py-1 bg-zinc-100 rounded-lg transition-colors">닫기</button>
+
+  <div v-if="isPreviewOpen" class="fixed inset-0 z-[99999] flex items-center justify-center bg-zinc-900/50 dark:bg-zinc-900/80 backdrop-blur-sm transition-colors">
+    <div class="bg-white dark:bg-zinc-800 rounded-3xl w-[95%] max-w-4xl h-[85vh] flex flex-col overflow-hidden shadow-2xl animate-fade-in-up transition-colors">
+      
+      <div class="flex justify-between items-center px-6 py-4 border-b border-zinc-100 dark:border-zinc-700 transition-colors">
+        <h2 class="text-lg font-bold text-zinc-800 dark:text-zinc-100 flex items-center gap-2 transition-colors">
+          <span class="bg-indigo-100 dark:bg-indigo-900/50 p-1.5 rounded-lg transition-colors"><Download class="size-4 text-indigo-600 dark:text-indigo-400" /></span>
+          리포트 미리보기
+        </h2>
+        <button @click="isPreviewOpen = false" class="text-zinc-400 dark:text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-300 text-sm font-bold px-3 py-1 bg-zinc-100 dark:bg-zinc-700/50 rounded-lg transition-colors">닫기</button>
+      </div>
+      
+      <div class="flex-1 bg-zinc-200 dark:bg-zinc-900 p-2 sm:p-4 relative transition-colors">
+         <div v-if="!pdfUrl" class="absolute inset-0 flex items-center justify-center">
+           <p class="text-zinc-500 dark:text-zinc-400 font-bold transition-colors">문서를 불러오는 중입니다...</p>
+         </div>
+         <iframe v-else :src="pdfUrl" class="w-full h-full border-0 rounded-xl shadow-inner bg-white"></iframe>
+      </div>
+      
+      <div class="p-4 border-t border-zinc-100 dark:border-zinc-700 flex justify-end gap-3 bg-white dark:bg-zinc-800 transition-colors">
+        <button @click="isPreviewOpen = false" class="px-5 py-2.5 text-sm font-bold text-zinc-600 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-700 hover:bg-zinc-200 dark:hover:bg-zinc-600 rounded-xl transition-colors">취소</button>
+        <button @click="downloadPDF" class="px-5 py-2.5 text-sm font-bold text-white bg-indigo-600 dark:bg-indigo-500 hover:bg-indigo-700 dark:hover:bg-indigo-600 rounded-xl shadow-md transition-colors flex items-center gap-2">
+          <Download class="size-4" /> PC에 저장하기
+        </button>
+      </div>
+      
     </div>
-    
-    <div class="flex-1 bg-zinc-200 p-2 sm:p-4 relative">
-       <div v-if="!pdfUrl" class="absolute inset-0 flex items-center justify-center">
-         <p class="text-zinc-500 font-bold">문서를 불러오는 중입니다...</p>
-       </div>
-       <iframe v-else :src="pdfUrl" class="w-full h-full border-0 rounded-xl shadow-inner bg-white"></iframe>
-    </div>
-    
-    <div class="p-4 border-t border-zinc-100 flex justify-end gap-3 bg-white">
-      <button @click="isPreviewOpen = false" class="px-5 py-2.5 text-sm font-bold text-zinc-600 bg-zinc-100 hover:bg-zinc-200 rounded-xl transition-colors">취소</button>
-      <button @click="downloadPDF" class="px-5 py-2.5 text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md transition-colors flex items-center gap-2">
-        <Download class="size-4" /> PC에 저장하기
-      </button>
-    </div>
-    
   </div>
-</div>
+  
   <div id="print-only-report" style="display: none;">
     <div style="padding: 40px; font-family: 'Malgun Gothic', sans-serif; background: white;">
       <h1 style="text-align: center; font-size: 28px; border-bottom: 2px solid #000; padding-bottom: 20px; margin-bottom: 20px;">AI 근무 분석 리포트</h1>
@@ -116,7 +118,7 @@
 
       <div style="margin-top: 30px; line-height: 1.8; font-size: 14px; text-align: justify;" 
            class="print-content prose max-w-none" v-html="formattedAiReport"></div>
-           
+            
       <div style="margin-top: 50px; border-top: 1px solid #eee; padding-top: 20px; text-align: center; font-size: 12px; color: #999;">
         본 보고서는 AI 매니저 Checkine 시스템에 의해 자동으로 생성되었습니다.
       </div>

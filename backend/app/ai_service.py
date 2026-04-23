@@ -1,9 +1,10 @@
-from google import genai  # 💡 예전의 import google.generativeai as genai 가 이렇게 바뀝니다!
+from google import genai
 from sqlalchemy.orm import Session
 from datetime import datetime
 from models import Attendance
 from database import get_kst_now
 from google.genai.errors import APIError
+from slack_service import get_today_deep_work_metrics
 import time
 # 🚨 주의: 실제 서비스 배포 시 API 키는 .env 파일로 숨기는 것을 권장합니다!
 GEMINI_API_KEY = "AIzaSyA8pwd_frX0BpueSfdl34fCMr1jB3_7plE" 
@@ -98,13 +99,20 @@ def analyze_work_hours(db: Session, user_id: int, current_work_seconds: int):
     diff_minutes = (current_work_seconds - avg_seconds) / 60
     day_of_week = get_kst_now().strftime("%A")
     hours = current_work_seconds / 3600
+
+    slack_metrics = get_today_deep_work_metrics() or {"dnd_active": False, "status_text": ""}
+    dnd_status = "Used Deepwork" if slack_metrics.get("dnd_active") else "Not Used"
+
     prompt = f"""
     너는 AI 비서 'Checkine'이야. 오늘 하루 고생한 QA 엔지니어에게 퇴근 인사를 해줘.
     - 요일: {day_of_week}
     - 오늘 총 근무시간: {hours:.1f}시간
     - 평소보다 근무량 차이: {int(diff_minutes)}분
+    - 슬랙 방해금지(DND) 사용 여부: {dnd_status}
+    - 오늘 슬랙 상태창 메시지: {slack_metrics.get('status_text')}
 
-    QA 엔지니어들이 공감할 만한 퇴근 멘트(예: '오늘은 버그 없이 클린한 퇴근이네요!', '자동화 스크립트가 잘 돌아가길!')를 섞어서 짧게 한 문장으로 말해줘. 😊
+    위 데이터를 바탕으로 오늘의 '딥워크 몰입도'를 평가하는 퇴근 멘트를 짧게 한 문장으로 말해줘. 😊
+    추가 사항 : "만약 총 근무시간이 5시간 이하라면, 반차나 특별한 일정이 있었을 수 있으므로 '몰입도 부족'을 지적하기보다는 가벼운 안부를 묻는 방향으로 작성할 것."
     """
     try:
         # 💡 여기도 신규 문법 적용
@@ -126,6 +134,8 @@ def analyze_monthly_stats(total_days, avg_check_in, avg_work_hours, chart_data):
     current_year = today.year
     current_month = today.month
 
+    slack_metrics = get_today_deep_work_metrics() or {"dnd_active": False, "status_text": ""}
+
     # 💡 2. 프롬프트에 명시적으로 보고서 기준 날짜를 박아줍니다.
     prompt = f"""
     AI 매니저 'Checkine' 월간 리포트를 마크다운 형식으로 작성해줘. 
@@ -136,6 +146,7 @@ def analyze_monthly_stats(total_days, avg_check_in, avg_work_hours, chart_data):
     - 평균 출근 시간: {avg_check_in}
     - 평균 근무 시간: {avg_work_hours}시간
     - 최근 근무 시간 트렌드: {recent_hours}
+    - 오늘의 슬랙 상태창 : {slack_metrics.get('status_text')}
     
     주의: 반드시 주어진 '보고 기준 연월'을 사용하여 리포트 제목과 기간을 명시할 것.
     """

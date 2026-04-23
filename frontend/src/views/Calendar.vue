@@ -2,28 +2,28 @@
   <div class="max-w-5xl mx-auto space-y-6 animate-fade-in-up">
     <div class="flex items-center justify-between">
       <div>
-        <h1 class="text-2xl font-bold text-zinc-800">Attendance Calendar</h1>
-        <p class="text-sm text-zinc-500 mt-1">월별 근태 기록과 AI 분석 리포트를 확인하세요.</p>
+        <h1 class="text-2xl font-bold text-zinc-800 dark:text-zinc-100 transition-colors">Attendance Calendar</h1>
+        <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1 transition-colors">월별 근태 기록과 AI 분석 리포트를 확인하세요.</p>
       </div>
       
-      <div class="flex items-center gap-4 bg-white border border-zinc-200 p-1.5 rounded-xl shadow-sm">
-        <button @click="changeMonth(-1)" class="p-2 hover:bg-zinc-100 rounded-lg transition-colors">
-          <ChevronLeft class="size-5 text-zinc-600" />
+      <div class="flex items-center gap-4 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 p-1.5 rounded-xl shadow-sm transition-colors">
+        <button @click="changeMonth(-1)" class="p-2 hover:bg-zinc-100 dark:hover:bg-zinc-700 rounded-lg transition-colors">
+          <ChevronLeft class="size-5 text-zinc-600 dark:text-zinc-400" />
         </button>
-        <span class="text-lg font-bold text-zinc-800 min-w-[120px] text-center">
+        <span class="text-lg font-bold text-zinc-800 dark:text-zinc-100 min-w-[120px] text-center transition-colors">
           {{ currentYear }}년 {{ currentMonth.toString().padStart(2, '0') }}월
         </span>
-        <button @click="changeMonth(1)" class="p-2 hover:bg-zinc-100 rounded-lg transition-colors">
-          <ChevronRight class="size-5 text-zinc-600" />
+        <button @click="changeMonth(1)" class="p-2 hover:bg-zinc-100 dark:hover:bg-zinc-700 rounded-lg transition-colors">
+          <ChevronRight class="size-5 text-zinc-600 dark:text-zinc-400" />
         </button>
       </div>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-7 gap-6">
-      <div class="lg:col-span-4 bg-white border border-zinc-200 rounded-2xl p-6 shadow-sm">
+      <div class="lg:col-span-4 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-6 shadow-sm transition-colors">
         <div class="grid grid-cols-7 mb-4">
           <div v-for="day in ['일', '월', '화', '수', '목', '금', '토']" :key="day" 
-               class="text-center text-xs font-bold text-zinc-400 uppercase tracking-wider py-2">
+               class="text-center text-xs font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider py-2 transition-colors">
             {{ day }}
           </div>
         </div>
@@ -33,53 +33,54 @@
           
           <div v-for="date in daysInMonth" :key="date" 
                @click="selectDate(date)"
-               class="aspect-square flex flex-col items-center justify-center relative rounded-xl cursor-pointer transition-all hover:bg-blue-50 group"
+               class="aspect-square flex flex-col items-center justify-center relative rounded-xl cursor-pointer transition-all hover:bg-blue-50 dark:hover:bg-blue-900/30 group"
                :class="[
-                 isToday(date) ? 'bg-zinc-50 border border-zinc-100' : '',
-                 selectedDate === date ? 'ring-2 ring-blue-500 bg-blue-50' : ''
+                 isToday(date) ? 'bg-zinc-50 dark:bg-zinc-700/50 border border-zinc-100 dark:border-zinc-600' : '',
+                 selectedDate === date ? 'ring-2 ring-blue-500 bg-blue-50 dark:bg-blue-900/40' : ''
                ]">
-            <span class="text-sm font-medium" :class="selectedDate === date ? 'text-blue-600' : 'text-zinc-700'">
+            <span class="text-sm font-medium transition-colors" 
+                  :class="selectedDate === date ? 'text-blue-600 dark:text-blue-400' : 'text-zinc-700 dark:text-zinc-300'">
               {{ date }}
             </span>
-            <div v-if="hasRecord(date)" class="mt-1 size-1.5 rounded-full bg-blue-500"></div>
+            <div v-if="hasRecord(date)" class="mt-1 size-1.5 rounded-full bg-blue-500 dark:bg-blue-400 transition-colors"></div>
           </div>
         </div>
       </div>
 
       <div class="lg:col-span-3 space-y-4">
-        <div class="bg-white border border-zinc-200 rounded-2xl p-6 shadow-sm h-full flex flex-col">
-          <h3 class="font-bold text-zinc-800 flex items-center gap-2 mb-6">
-            <CalendarIcon class="size-5 text-blue-500" />
+        <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-6 shadow-sm h-full flex flex-col transition-colors">
+          <h3 class="font-bold text-zinc-800 dark:text-zinc-100 flex items-center gap-2 mb-6 transition-colors">
+            <CalendarIcon class="size-5 text-blue-500 dark:text-blue-400" />
             {{ currentYear }}-{{ currentMonth.toString().padStart(2, '0') }}-{{ selectedDate.toString().padStart(2, '0') }} 기록
           </h3>
 
           <div v-if="currentRecord" class="space-y-6 flex-1">
             <div class="grid grid-cols-2 gap-4">
-              <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-100 text-center">
-                <p class="text-[11px] font-bold text-zinc-400 uppercase mb-1">출근 시간</p>
-                <p class="text-xl font-bold text-zinc-800">{{ currentRecord.check_in_time }}</p>
+              <div class="bg-zinc-50 dark:bg-zinc-800/80 p-4 rounded-xl border border-zinc-100 dark:border-zinc-700 text-center transition-colors">
+                <p class="text-[11px] font-bold text-zinc-400 dark:text-zinc-500 uppercase mb-1">출근 시간</p>
+                <p class="text-xl font-bold text-zinc-800 dark:text-zinc-100">{{ currentRecord.check_in_time }}</p>
               </div>
-              <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-100 text-center">
-                <p class="text-[11px] font-bold text-zinc-400 uppercase mb-1">퇴근 시간</p>
-                <p class="text-xl font-bold text-zinc-800">{{ currentRecord.check_out_time || '--:--' }}</p>
+              <div class="bg-zinc-50 dark:bg-zinc-800/80 p-4 rounded-xl border border-zinc-100 dark:border-zinc-700 text-center transition-colors">
+                <p class="text-[11px] font-bold text-zinc-400 dark:text-zinc-500 uppercase mb-1">퇴근 시간</p>
+                <p class="text-xl font-bold text-zinc-800 dark:text-zinc-100">{{ currentRecord.check_out_time || '--:--' }}</p>
               </div>
             </div>
 
             <div class="space-y-3">
-              <div v-if="currentRecord.check_in_message" class="p-4 bg-indigo-50/50 border border-indigo-100 rounded-xl relative">
-                <Sparkles class="size-4 text-indigo-500 absolute top-3 right-3" />
-                <p class="text-xs font-bold text-indigo-900 mb-1">출근 분석</p>
-                <p class="text-sm text-indigo-800 leading-relaxed">{{ currentRecord.check_in_message }}</p>
+              <div v-if="currentRecord.check_in_message" class="p-4 bg-indigo-50/50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800/50 rounded-xl relative transition-colors">
+                <Sparkles class="size-4 text-indigo-500 dark:text-indigo-400 absolute top-3 right-3" />
+                <p class="text-xs font-bold text-indigo-900 dark:text-indigo-300 mb-1">출근 분석</p>
+                <p class="text-sm text-indigo-800 dark:text-indigo-200/80 leading-relaxed">{{ currentRecord.check_in_message }}</p>
               </div>
-              <div v-if="currentRecord.check_out_message" class="p-4 bg-emerald-50/50 border border-emerald-100 rounded-xl relative">
-                <Sparkles class="size-4 text-emerald-500 absolute top-3 right-3" />
-                <p class="text-xs font-bold text-emerald-900 mb-1">퇴근 분석</p>
-                <p class="text-sm text-emerald-800 leading-relaxed">{{ currentRecord.check_out_message }}</p>
+              <div v-if="currentRecord.check_out_message" class="p-4 bg-emerald-50/50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-800/50 rounded-xl relative transition-colors">
+                <Sparkles class="size-4 text-emerald-500 dark:text-emerald-400 absolute top-3 right-3" />
+                <p class="text-xs font-bold text-emerald-900 dark:text-emerald-300 mb-1">퇴근 분석</p>
+                <p class="text-sm text-emerald-800 dark:text-emerald-200/80 leading-relaxed">{{ currentRecord.check_out_message }}</p>
               </div>
             </div>
           </div>
 
-          <div v-else class="flex-1 flex flex-col items-center justify-center text-zinc-400 space-y-2 opacity-60">
+          <div v-else class="flex-1 flex flex-col items-center justify-center text-zinc-400 dark:text-zinc-500 space-y-2 opacity-60 transition-colors">
             <FileX class="size-10" />
             <p class="text-sm">기록이 없는 날짜입니다.</p>
           </div>
