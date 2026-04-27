@@ -3,15 +3,15 @@
 </template>
 
 <script setup>
-  import { onMounted } from 'vue';
-  import { useAuthStore } from '@/stores/auth';
+import { onMounted } from 'vue';
+import { useAuthStore } from '@/stores/auth';
 
-  const authStore = useAuthStore();
+const authStore = useAuthStore();
 
-  onMounted(() => {
-    // 💡 앱이 로드될 때 저장된 테마를 불러와서 HTML에 적용합니다.
-    authStore.initTheme();
-  });
+onMounted(() => {
+  // 💡 앱이 로드될 때 저장된 테마를 불러와서 HTML에 적용합니다.
+  authStore.initTheme();
+});
 </script>
 
 <style>

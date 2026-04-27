@@ -1,67 +1,65 @@
 <template>
-  <div class="flex w-full h-screen overflow-hidden bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-sans antialiased transition-colors duration-300">
-    
-    <Sidebar 
-      class="shrink-0"
-      :isOpen="isSidebarOpen" 
-      :activeItem="activeItem" 
-      :navItems="navigationItems"
-      :accountItems="settingsItems"
-      @update:activeItem="activeItem = $event"
-    />
+  <div
+    class="flex w-full h-screen overflow-hidden bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-sans antialiased transition-colors duration-300">
+
+    <Sidebar class="shrink-0" :isOpen="isSidebarOpen" :activeItem="activeItem" :navItems="navigationItems"
+      :accountItems="settingsItems" @update:activeItem="activeItem = $event" />
 
     <div class="flex flex-1 flex-col min-w-0 bg-white dark:bg-zinc-900 relative transition-colors duration-300">
-      
-      <Header 
-        :activeTitle="activeItem" 
-        :isLoggedIn="authStore.isLoggedIn"
-        @toggle="isSidebarOpen = !isSidebarOpen"
-        @go-to-login="activeItem = 'Login'" 
-      />
+
+      <Header :activeTitle="activeItem" :isLoggedIn="authStore.isLoggedIn" @toggle="isSidebarOpen = !isSidebarOpen"
+        @go-to-login="activeItem = 'Login'" />
 
       <main class="flex-1 overflow-y-auto p-6 scroll-smooth">
-        
-        <div v-if="activeItem === '메인 페이지'" class="relative flex flex-col items-center justify-center min-h-[75vh] p-4 text-center overflow-hidden w-full">
-  
-        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-gradient-to-tr from-indigo-100/40 via-purple-50/30 to-blue-50/40 rounded-full blur-[100px] pointer-events-none"></div>
 
-        <div class="z-10 space-y-8 animate-fade-in-up">
-          
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/80 backdrop-blur-md border border-indigo-100 text-indigo-600 text-[12px] font-bold shadow-sm mb-4">
-            <div class="size-2 bg-indigo-500 rounded-full animate-pulse"></div>
-            Smart Attendance Service
+        <div v-if="activeItem === '메인 페이지'"
+          class="relative flex flex-col items-center justify-center min-h-[75vh] p-4 text-center overflow-hidden w-full">
+
+          <div
+            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-gradient-to-tr from-indigo-100/40 via-purple-50/30 to-blue-50/40 rounded-full blur-[100px] pointer-events-none">
           </div>
 
-          <h1 class="text-4xl md:text-6xl font-black text-zinc-900 tracking-tight leading-tight">
-            Project <br/>
-            <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500">
-              Checkine Dashboard
-            </span>
-          </h1>
+          <div class="z-10 space-y-8 animate-fade-in-up">
 
-          <div class="min-h-[1.5rem] mt-4">
-            <p class="text-lg text-zinc-500 dark:text-zinc-400 font-medium break-keep">
-              {{ typedText }}<span class="inline-block w-[2px] h-5 ml-1 bg-indigo-400 animate-pulse align-middle"></span>
-            </p>
-          </div>
-
-          <div class="flex flex-wrap justify-center gap-3 mt-12 opacity-0 animate-fade-in-up" style="animation-delay: 0.8s; animation-fill-mode: forwards;">
-            <div v-for="feature in ['Deep Work 분석', '슬랙 연동 리포트', '근태 관리']" :key="feature"
-                class="px-5 py-3 bg-white/60 backdrop-blur-sm border border-zinc-100 rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 text-sm font-bold text-zinc-700">
-              {{ feature }}
+            <div
+              class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/80 backdrop-blur-md border border-indigo-100 text-indigo-600 text-[12px] font-bold shadow-sm mb-4">
+              <div class="size-2 bg-indigo-500 rounded-full animate-pulse"></div>
+              Smart Attendance Service
             </div>
+
+            <h1 class="text-4xl md:text-6xl font-black text-zinc-900 tracking-tight leading-tight">
+              Project <br />
+              <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500">
+                Checkine Dashboard
+              </span>
+            </h1>
+
+            <div class="min-h-[1.5rem] mt-4">
+              <p class="text-lg text-zinc-500 dark:text-zinc-400 font-medium break-keep">
+                {{ typedText }}<span
+                  class="inline-block w-[2px] h-5 ml-1 bg-indigo-400 animate-pulse align-middle"></span>
+              </p>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-3 mt-12 opacity-0 animate-fade-in-up"
+              style="animation-delay: 0.8s; animation-fill-mode: forwards;">
+              <div v-for="feature in ['Deep Work 분석', '슬랙 연동 리포트', '근태 관리']" :key="feature"
+                class="px-5 py-3 bg-white/60 backdrop-blur-sm border border-zinc-100 rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 text-sm font-bold text-zinc-700">
+                {{ feature }}
+              </div>
+            </div>
+
           </div>
-          
         </div>
-      </div>
         <div v-else-if="activeItem === 'Login'" class="flex items-center justify-center min-h-[70vh]">
           <LoginView />
         </div>
-        
+
 
         <div v-else-if="activeItem === '근태 시스템'" class="h-full">
           <CheckView v-if="authStore.isLoggedIn" />
-          <div v-else class="flex flex-col items-center justify-center h-full text-zinc-500 gap-5 min-h-[60vh] animate-fade-in-up">
+          <div v-else
+            class="flex flex-col items-center justify-center h-full text-zinc-500 gap-5 min-h-[60vh] animate-fade-in-up">
             <div class="bg-zinc-50 p-5 rounded-full border border-zinc-100 shadow-sm">
               <Clock class="size-12 text-zinc-400" />
             </div>
@@ -69,7 +67,8 @@
               <h3 class="text-xl font-bold text-zinc-800">로그인이 필요합니다</h3>
               <p class="text-[0.95rem] text-zinc-500">AI 근태 관리 기능을 사용하시려면 먼저 로그인해주세요.</p>
             </div>
-            <button @click="activeItem = 'Login'" class="mt-2 mx-auto px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-sm flex items-center justify-center">
+            <button @click="activeItem = 'Login'"
+              class="mt-2 mx-auto px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-sm flex items-center justify-center">
               로그인하러 가기
             </button>
           </div>
@@ -79,7 +78,8 @@
 
         <div v-else-if="activeItem === '근태 통계'" class="h-full">
           <AnalyticsView v-if="authStore.isLoggedIn" />
-          <div v-else class="flex flex-col items-center justify-center h-full text-zinc-500 gap-5 min-h-[60vh] animate-fade-in-up">
+          <div v-else
+            class="flex flex-col items-center justify-center h-full text-zinc-500 gap-5 min-h-[60vh] animate-fade-in-up">
             <div class="bg-zinc-50 p-5 rounded-full border border-zinc-100 shadow-sm">
               <BarChart3 class="size-12 text-zinc-400" />
             </div>
@@ -87,15 +87,17 @@
               <h3 class="text-xl font-bold text-zinc-800">로그인이 필요합니다</h3>
               <p class="text-[0.95rem] text-zinc-500">통계 대시보드를 보시려면 먼저 로그인해주세요.</p>
             </div>
-            <button @click="activeItem = 'Login'" class="mt-2 mx-auto px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-sm flex items-center justify-center">
+            <button @click="activeItem = 'Login'"
+              class="mt-2 mx-auto px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-sm flex items-center justify-center">
               로그인하러 가기
             </button>
           </div>
         </div>
 
         <div v-else-if="activeItem === '회원 관리자'" class="h-full">
-          
-          <div v-if="!authStore.isLoggedIn" class="flex flex-col items-center justify-center h-full text-zinc-500 gap-5 min-h-[60vh] animate-fade-in-up">
+
+          <div v-if="!authStore.isLoggedIn"
+            class="flex flex-col items-center justify-center h-full text-zinc-500 gap-5 min-h-[60vh] animate-fade-in-up">
             <div class="bg-zinc-50 p-5 rounded-full border border-zinc-100 shadow-sm">
               <Users class="size-12 text-zinc-400" />
             </div>
@@ -103,12 +105,14 @@
               <h3 class="text-xl font-bold text-zinc-800">로그인이 필요합니다</h3>
               <p class="text-[0.95rem] text-zinc-500">팀원 관리 메뉴를 보시려면 먼저 로그인해주세요.</p>
             </div>
-            <button @click="activeItem = 'Login'" class="mt-2 mx-auto px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-sm">
+            <button @click="activeItem = 'Login'"
+              class="mt-2 mx-auto px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-sm">
               로그인하러 가기
             </button>
           </div>
 
-          <div v-else-if="!authStore.isAdmin" class="flex flex-col items-center justify-center h-full text-zinc-500 gap-5 min-h-[60vh] animate-fade-in-up">
+          <div v-else-if="!authStore.isAdmin"
+            class="flex flex-col items-center justify-center h-full text-zinc-500 gap-5 min-h-[60vh] animate-fade-in-up">
             <div class="bg-red-50 p-5 rounded-full border border-red-100 shadow-sm">
               <ShieldAlert class="size-12 text-red-500" />
             </div>
@@ -116,21 +120,23 @@
               <h3 class="text-xl font-bold text-zinc-800">접근 권한이 없습니다</h3>
               <p class="text-[0.95rem] text-zinc-500">이 메뉴는 인사 담당자 및 시스템 관리자 전용입니다.</p>
             </div>
-            <button @click="activeItem = 'Home'" class="mt-2 mx-auto px-8 py-3 bg-zinc-800 hover:bg-zinc-900 text-white rounded-xl font-bold transition-all shadow-sm">
+            <button @click="activeItem = 'Home'"
+              class="mt-2 mx-auto px-8 py-3 bg-zinc-800 hover:bg-zinc-900 text-white rounded-xl font-bold transition-all shadow-sm">
               홈으로 돌아가기
             </button>
           </div>
 
           <UsersView v-else />
-          
+
         </div>
 
-        
-        
+
+
         <div v-else-if="activeItem === '프로필'" class="h-full">
           <ProfileView v-if="authStore.isLoggedIn" />
-          
-          <div v-else class="flex flex-col items-center justify-center h-full text-zinc-500 gap-5 min-h-[60vh] animate-fade-in-up">
+
+          <div v-else
+            class="flex flex-col items-center justify-center h-full text-zinc-500 gap-5 min-h-[60vh] animate-fade-in-up">
             <div class="bg-zinc-50 p-5 rounded-full border border-zinc-100 shadow-sm">
               <UserIcon class="size-12 text-zinc-400" />
             </div>
@@ -138,7 +144,8 @@
               <h3 class="text-xl font-bold text-zinc-800">로그인이 필요합니다</h3>
               <p class="text-[0.95rem] text-zinc-500">프로필 및 계정 설정을 관리하시려면 먼저 로그인해주세요.</p>
             </div>
-            <button @click="activeItem = 'Login'" class="mt-2 mx-auto px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-sm flex items-center justify-center">
+            <button @click="activeItem = 'Login'"
+              class="mt-2 mx-auto px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-sm flex items-center justify-center">
               로그인하러 가기
             </button>
           </div>
@@ -146,21 +153,24 @@
 
         <div v-else-if="activeItem === '설정'" class="h-full">
           <SettingsView v-if="authStore.isLoggedIn" />
-          
-          <div v-else class="flex flex-col items-center justify-center h-full text-zinc-500 gap-5 min-h-[60vh] animate-fade-in-up">
-            <div class="bg-zinc-50 dark:bg-zinc-800 p-5 rounded-full border border-zinc-100 dark:border-zinc-700 shadow-sm">
+
+          <div v-else
+            class="flex flex-col items-center justify-center h-full text-zinc-500 gap-5 min-h-[60vh] animate-fade-in-up">
+            <div
+              class="bg-zinc-50 dark:bg-zinc-800 p-5 rounded-full border border-zinc-100 dark:border-zinc-700 shadow-sm">
               <Settings class="size-12 text-zinc-400" />
             </div>
             <div class="text-center space-y-1">
               <h3 class="text-xl font-bold text-zinc-800 dark:text-white">로그인이 필요합니다</h3>
               <p class="text-[0.95rem] text-zinc-500 dark:text-zinc-400">설정을 변경하시려면 먼저 로그인해주세요.</p>
             </div>
-            <button @click="activeItem = 'Login'" class="mt-2 mx-auto px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-sm flex items-center justify-center">
+            <button @click="activeItem = 'Login'"
+              class="mt-2 mx-auto px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-sm flex items-center justify-center">
               로그인하러 가기
             </button>
           </div>
         </div>
-        
+
         <div v-else class="flex flex-col items-center justify-center h-full text-zinc-400">
           <p>이 메뉴는 아직 준비 중입니다.</p>
         </div>
@@ -171,9 +181,9 @@
 </template>
 
 <script setup>
-import { ref, watch , onMounted} from "vue";
+import { ref, watch, onMounted } from "vue";
 import { useAuthStore } from '@/stores/auth';
-import LoginView from './Login.vue'; 
+import LoginView from './Login.vue';
 import Sidebar from "./components/layout/Sidebar.vue";
 import Header from "./components/layout/Header.vue";
 import CheckView from "./Check.vue";
@@ -182,7 +192,7 @@ import AnalyticsView from "./Analytics.vue";
 import ProfileView from "./Profile.vue";
 import SettingsView from "./Settings.vue";
 import UsersView from "./Users.vue"; // 💡 Users 임포트 확인!
-import { Home, Search, Users, FileText, BarChart3, Mail, Calendar as CalendarIcon, Bell, Settings, User as UserIcon, Clock, ShieldAlert} from "lucide-vue-next";
+import { Home, Search, Users, FileText, BarChart3, Mail, Calendar as CalendarIcon, Bell, Settings, User as UserIcon, Clock, ShieldAlert } from "lucide-vue-next";
 
 const authStore = useAuthStore();
 const isSidebarOpen = ref(true);
@@ -219,7 +229,7 @@ onMounted(() => {
   if (savedName && authStore.userName === '사용자') {
     authStore.userName = savedName;
   }
-  
+
   // 로그인 상태라면 화면 이동
   if (authStore.isLoggedIn) {
     activeItem.value = '메인 페이지';
@@ -231,7 +241,7 @@ onMounted(() => {
       setTimeout(typeEffect, 60); // 타이핑 속도 (ms)
     }
   };
-  
+
   // 페이지 진입 후 약간의 딜레이 뒤에 시작
   setTimeout(typeEffect, 600);
 });
@@ -241,16 +251,19 @@ onMounted(() => {
 .animate-fade-in-up {
   animation: fadeInUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
+
 @keyframes fadeInUp {
   from {
     opacity: 0;
     transform: translateY(25px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
   }
 }
+
 .bg-clip-text {
   -webkit-background-clip: text;
 }

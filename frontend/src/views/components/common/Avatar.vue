@@ -1,5 +1,6 @@
 <template>
-  <div class="w-10 h-10 bg-slate-800 text-white rounded-xl flex items-center justify-center font-bold text-sm shadow-inner uppercase">
+  <div
+    class="w-10 h-10 bg-slate-800 text-white rounded-xl flex items-center justify-center font-bold text-sm shadow-inner uppercase">
     {{ initials }}
   </div>
 </template>

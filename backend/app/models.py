@@ -25,6 +25,7 @@ class Attendance(Base):
     work_seconds = Column(Integer, default=0)
     check_in_message = Column(String(255), nullable=True)
     check_out_message = Column(String(255), nullable=True)
+    daily_memo = Column(String(255), nullable=True)
 
 class MonthlyReport(Base):
     __tablename__ = "monthly_reports"

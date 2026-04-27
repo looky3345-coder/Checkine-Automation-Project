@@ -1,12 +1,20 @@
+from datetime import timedelta
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from database import get_db, get_kst_now
 from models import Attendance
 from schema import CheckInRequest, CheckOutRequest
-from ai_service import analyze_commute_pattern, analyze_work_hours, analyze_monthly_stats
+from ai_service import analyze_commute_pattern, analyze_monthly_stats, analyze_work_hours, generate_weekly_scrum_report
 from models import MonthlyReport, User
+from pydantic import BaseModel
+from typing import Optional
 
 router = APIRouter(prefix="/api/attendance", tags=["Attendance"])
+
+class CheckOutRequest(BaseModel):
+    attendance_id: int
+    daily_memo: Optional[str] = None
 
 @router.get("/today/{user_id}")
 def get_today_attendance(user_id: int, db: Session = Depends(get_db)):
@@ -29,15 +37,29 @@ def check_in(req: CheckInRequest, db: Session = Depends(get_db)):
 @router.put("/check-out")
 def check_out(req: CheckOutRequest, db: Session = Depends(get_db)):
     record = db.query(Attendance).filter(Attendance.id == req.attendance_id).first()
-    if not record or record.status == "DONE": raise HTTPException(status_code=400, detail="잘못된 요청")
+    if not record or record.status == "DONE": 
+        raise HTTPException(status_code=400, detail="잘못된 요청")
     
-    now = get_kst_now()
+    # 💡 2. 마이크로초 제거 (MySQL DATETIME 충돌 에러 방지)
+    now = get_kst_now().replace(microsecond=0)
     record.check_out_time = now.replace(tzinfo=None)
+    
+    # 상태 변경
     record.status = "DONE"
+    
+    # 💡 3. 프론트에서 넘겨준 한 줄 메모가 있다면 DB에 저장
+    if req.daily_memo:
+        record.daily_memo = req.daily_memo
+
+    # 💡 4. 근무 시간 계산 및 AI 퇴근 메시지 분석 (기존 로직 완벽 유지)
     record.work_seconds = int((record.check_out_time - record.check_in_time).total_seconds())
     record.check_out_message = analyze_work_hours(db, record.user_id, record.work_seconds)
-    db.commit(); db.refresh(record)
+    
+    db.commit()
+    db.refresh(record)
+    
     return {"message": "퇴근 완료", "record": record}
+
 
 @router.get("/calendar/{user_id}")
 def get_monthly_calendar(user_id: int, year: str, month: str, db: Session = Depends(get_db)):
@@ -127,4 +149,41 @@ def get_user_stats(user_id: int, db: Session = Depends(get_db)):
         },
         "chart_data": chart,
         "ai_report": ai_report
+    }
+
+@router.get("/weekly-report/{user_id}")
+def get_weekly_report(user_id: int, db: Session = Depends(get_db)):
+    # 1. 유저 정보 가져오기
+    user = db.query(User).filter(User.id == user_id).first()
+    user_name = user.name if user else "팀원"
+
+    # 2. 이번 주 월요일부터 일요일까지의 날짜 계산 (간단히 최근 7일로 구현 가능)
+    today = get_kst_now()
+    start_of_week = today - timedelta(days=today.weekday()) # 월요일
+    
+    # 3. 이번 주 출퇴근 기록 조회
+    records = db.query(Attendance).filter(
+        Attendance.user_id == user_id,
+        Attendance.date >= start_of_week.strftime("%Y-%m-%d"),
+        Attendance.date <= today.strftime("%Y-%m-%d")
+    ).order_by(Attendance.date.asc()).all()
+
+    if not records:
+        return {"has_data": False, "message": "이번 주 근무 기록이 없습니다."}
+
+    # 4. AI에게 던져줄 포맷으로 데이터 가공
+    weekly_data = []
+    for r in records:
+        weekly_data.append({
+            "date": r.date,
+            "hours": (r.work_seconds or 0) / 3600,
+            "memo": r.daily_memo
+        })
+
+    # 5. AI 호출하여 마크다운 리포트 생성
+    ai_report = generate_weekly_scrum_report(user_name, weekly_data)
+
+    return {
+        "has_data": True,
+        "report_content": ai_report
     }

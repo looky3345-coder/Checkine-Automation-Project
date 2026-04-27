@@ -13,7 +13,7 @@ GEMINI_API_KEY = "AIzaSyA8pwd_frX0BpueSfdl34fCMr1jB3_7plE"
 client = genai.Client(api_key=GEMINI_API_KEY)
 MODEL_ID = 'gemini-2.5-flash-lite'
 
-def generate_with_retry(prompt, max_retries=3):
+def generate_with_retry(prompt, max_retries=5):
     """503 에러 발생 시 최대 max_retries 만큼 재시도하는 래퍼 함수"""
     for attempt in range(max_retries):
         try:
@@ -24,20 +24,18 @@ def generate_with_retry(prompt, max_retries=3):
             return response.text.strip()
             
         except APIError as e:
-            # 에러 코드가 503(서버 과부하)이거나 429(일시적 속도 제한)일 때만 재시도
             if e.code in [503, 429]:
-                wait_time = 2 ** attempt  # 1초 -> 2초 -> 4초 점진적으로 대기 시간 증가
-                print(f"서버 과부하 감지 (503). {wait_time}초 후 재시도 합니다... ({attempt + 1}/{max_retries})")
+                # 대기 시간을 2초 -> 4초 -> 8초 -> 16초로 더 길게 줍니다.
+                wait_time = 2 ** (attempt + 1) 
+                print(f"🚨 서버 과부하 감지 (503/429). {wait_time}초 후 재시도 합니다... ({attempt + 1}/{max_retries})")
                 time.sleep(wait_time)
                 continue
             else:
-                # 권한 에러(401) 등은 재시도해도 안 되므로 즉시 예외 발생
                 raise e
         except Exception as e:
             raise e
 
-    # 지정된 횟수를 모두 소진하면 최종 에러 발생시켜 except 블록으로 넘김
-    raise Exception("Gemini 서버가 현재 응답할 수 없습니다.")
+    raise Exception("Gemini 서버가 현재 너무 혼잡하여 응답할 수 없습니다.")
 
 def analyze_commute_pattern(db: Session, user_id: int, current_time: datetime):
     past_records = db.query(Attendance).filter(
@@ -160,3 +158,43 @@ def analyze_monthly_stats(total_days, avg_check_in, avg_work_hours, chart_data):
     except Exception as e:
         print(f"GEMINI ERROR: {str(e)}") 
         return "AI 매니저가 잠시 디버깅 중이에요! 🛠️ 곧 위트 있는 분석을 가져올게요."
+    
+
+def generate_weekly_scrum_report(user_name: str, weekly_records: list):
+    """일주일치 메모와 근무 시간을 바탕으로 주간 보고서를 생성합니다."""
+    
+    # AI에게 던져줄 데이터를 보기 좋게 텍스트로 정리
+    records_text = ""
+    total_hours = 0
+    
+    for r in weekly_records:
+        date_str = r['date']
+        hours = round(r['hours'], 1)
+        memo = r['memo'] or "특별한 메모 없음"
+        
+        records_text += f"- {date_str} ({hours}시간 근무): {memo}\n"
+        total_hours += hours
+
+    prompt = f"""
+    너는 IT 회사의 훌륭한 AI 매니저 'Checkine'이야.
+    아래는 우리 팀 '{user_name}' 님의 이번 주 일일 업무 메모와 근무 시간 데이터야.
+    
+    [이번 주 업무 데이터]
+    {records_text}
+    총 근무 시간: {total_hours:.1f}시간
+    
+    이 데이터를 바탕으로 팀장님이나 동료들에게 바로 공유할 수 있는 [주간 업무 스크럼 보고서]를 작성해줘.
+    
+    [작성 규칙]
+    1. 마크다운 포맷을 사용해서 가독성 좋게 작성해 (제목, 불릿 포인트 등).
+    2. 파편화된 일일 메모들을 논리적으로 묶어서 '핵심 성과'와 '진행 상황'으로 분류해줘.
+    3. 총 근무 시간 데이터를 바탕으로 '이번 주 몰입도 요약'을 덧붙여줘.
+    4. 프로페셔널하지만 딱딱하지 않은, IT 스타트업 느낌의 세련된 문투를 사용해줘.
+    """
+    
+    try:
+        # 우리가 만들어둔 재시도 함수 사용!
+        return generate_with_retry(prompt)
+    except Exception as e:
+        print(f"WEEKLY REPORT AI ERROR: {str(e)}")
+        return "보고서 생성 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요."
