@@ -39,6 +39,7 @@ Ai 프롬포트 기능을 도입해 근무자의 근무 패턴 분석 및, 주�
 
 ## Architecture
 
+```text
 app/
 ├── routers/ # Controller 계층: HTTP 요청/응답 처리 및 라우팅 전담
 ├── services/ # Service 계층: AI 호출, 근무 시간 연산 등 핵심 비즈니스 로직 전담
