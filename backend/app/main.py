@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from database import engine, Base
-from firebase_config import init_firebase
+from core.firebase_config import init_firebase
 from routers import auth, attendance, user, admin, notification
 
 # DB 테이블 생성

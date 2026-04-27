@@ -2,9 +2,9 @@ from google import genai
 from sqlalchemy.orm import Session
 from datetime import datetime
 from models import Attendance
-from database import get_kst_now
+from utils.kst import get_kst_now
 from google.genai.errors import APIError
-from slack_service import get_today_deep_work_metrics
+from services.slack_service import get_today_deep_work_metrics
 import time
 # 🚨 주의: 실제 서비스 배포 시 API 키는 .env 파일로 숨기는 것을 권장합니다!
 GEMINI_API_KEY = "AIzaSyA8pwd_frX0BpueSfdl34fCMr1jB3_7plE" 
