@@ -1,33 +1,40 @@
 <template>
-  <div class="max-w-5xl mx-auto space-y-6 animate-fade-in-up">
-    <div class="flex items-center justify-between">
+  <!-- 💡 수정 1: 모바일에서는 전체 세로 여백을 살짝 줄임 (space-y-4) -->
+  <div class="max-w-5xl mx-auto space-y-4 md:space-y-6 animate-fade-in-up">
+    
+    <!-- 💡 수정 2: 모바일에서는 제목과 달력 조작 버튼이 위아래로 나뉘도록 flex-col 적용 -->
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-bold text-zinc-800 dark:text-zinc-100 transition-colors">Attendance Calendar</h1>
-        <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1 transition-colors">월별 근태 기록과 AI 분석 리포트를 확인하세요.</p>
+        <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100 transition-colors tracking-tight">Attendance Calendar</h1>
+        <p class="text-xs md:text-sm text-zinc-500 dark:text-zinc-400 mt-1 transition-colors">월별 근태 기록과 AI 분석 리포트를 확인하세요.</p>
       </div>
 
+      <!-- 💡 수정 3: 달력 넘기기 버튼을 모바일에서는 꽉 차게(w-full), 버튼 사이 간격 최적화 -->
       <div
-        class="flex items-center gap-4 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 p-1.5 rounded-xl shadow-sm transition-colors">
+        class="flex items-center justify-between w-full sm:w-auto gap-2 md:gap-4 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 p-1 md:p-1.5 rounded-xl md:rounded-2xl shadow-sm transition-colors">
         <button @click="changeMonth(-1)"
           class="p-2 hover:bg-zinc-100 dark:hover:bg-zinc-700 rounded-lg transition-colors">
-          <ChevronLeft class="size-5 text-zinc-600 dark:text-zinc-400" />
+          <ChevronLeft class="size-4 md:size-5 text-zinc-600 dark:text-zinc-400" />
         </button>
-        <span class="text-lg font-bold text-zinc-800 dark:text-zinc-100 min-w-[120px] text-center transition-colors">
+        <span class="text-base md:text-lg font-bold text-zinc-800 dark:text-zinc-100 min-w-[100px] md:min-w-[120px] text-center transition-colors">
           {{ currentYear }}년 {{ currentMonth.toString().padStart(2, '0') }}월
         </span>
         <button @click="changeMonth(1)"
           class="p-2 hover:bg-zinc-100 dark:hover:bg-zinc-700 rounded-lg transition-colors">
-          <ChevronRight class="size-5 text-zinc-600 dark:text-zinc-400" />
+          <ChevronRight class="size-4 md:size-5 text-zinc-600 dark:text-zinc-400" />
         </button>
       </div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-7 gap-6">
+    <!-- 💡 수정 4: 모바일에서는 위아래 간격 축소 (gap-4) -->
+    <div class="grid grid-cols-1 lg:grid-cols-7 gap-4 md:gap-6">
+      
+      <!-- 달력 영역 -->
       <div
-        class="lg:col-span-4 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-6 shadow-sm transition-colors">
-        <div class="grid grid-cols-7 mb-4">
+        class="lg:col-span-4 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-3 md:p-6 shadow-sm transition-colors">
+        <div class="grid grid-cols-7 mb-2 md:mb-4">
           <div v-for="day in ['일', '월', '화', '수', '목', '금', '토']" :key="day"
-            class="text-center text-xs font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider py-2 transition-colors">
+            class="text-center text-[10px] md:text-xs font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider py-1 md:py-2 transition-colors">
             {{ day }}
           </div>
         </div>
@@ -36,67 +43,69 @@
           <div v-for="n in firstDayOfMonth" :key="'empty-' + n" class="aspect-square"></div>
 
           <div v-for="date in daysInMonth" :key="date" @click="selectDate(date)"
-            class="aspect-square flex flex-col items-center justify-center relative rounded-xl cursor-pointer transition-all hover:bg-blue-50 dark:hover:bg-blue-900/30 group"
+            class="aspect-square flex flex-col items-center justify-center relative rounded-lg md:rounded-xl cursor-pointer transition-all hover:bg-blue-50 dark:hover:bg-blue-900/30 group"
             :class="[
               isToday(date) ? 'bg-zinc-50 dark:bg-zinc-700/50 border border-zinc-100 dark:border-zinc-600' : '',
               selectedDate === date ? 'ring-2 ring-blue-500 bg-blue-50 dark:bg-blue-900/40' : ''
             ]">
-            <span class="text-sm font-medium transition-colors"
+            <!-- 💡 수정 5: 날짜 숫자 크기를 모바일에선 약간 작게 -->
+            <span class="text-xs md:text-sm font-medium transition-colors"
               :class="selectedDate === date ? 'text-blue-600 dark:text-blue-400' : 'text-zinc-700 dark:text-zinc-300'">
               {{ date }}
             </span>
+            <!-- 💡 기록 있음 표시(점) 크기 약간 조절 -->
             <div v-if="hasRecord(date)"
-              class="mt-1 size-1.5 rounded-full bg-blue-500 dark:bg-blue-400 transition-colors"></div>
+              class="mt-0.5 md:mt-1 size-1 md:size-1.5 rounded-full bg-blue-500 dark:bg-blue-400 transition-colors"></div>
           </div>
         </div>
       </div>
 
+      <!-- 상세 기록 영역 -->
       <div class="lg:col-span-3 space-y-4">
         <div
-          class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-6 shadow-sm h-full flex flex-col transition-colors">
-          <h3 class="font-bold text-zinc-800 dark:text-zinc-100 flex items-center gap-2 mb-6 transition-colors">
-            <CalendarIcon class="size-5 text-blue-500 dark:text-blue-400" />
-            {{ currentYear }}-{{ currentMonth.toString().padStart(2, '0') }}-{{ selectedDate.toString().padStart(2, '0')
-            }} 기록
+          class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-5 md:p-6 shadow-sm h-full flex flex-col transition-colors">
+          <h3 class="text-sm md:text-base font-bold text-zinc-800 dark:text-zinc-100 flex items-center gap-2 mb-4 md:mb-6 transition-colors">
+            <CalendarIcon class="size-4 md:size-5 text-blue-500 dark:text-blue-400" />
+            {{ currentYear }}-{{ currentMonth.toString().padStart(2, '0') }}-{{ selectedDate.toString().padStart(2, '0') }} 기록
           </h3>
 
-          <div v-if="currentRecord" class="space-y-6 flex-1">
-            <div class="grid grid-cols-2 gap-4">
+          <div v-if="currentRecord" class="space-y-4 md:space-y-6 flex-1">
+            <div class="grid grid-cols-2 gap-3 md:gap-4">
+              <!-- 💡 수정 6: 출퇴근 카드 내부 패딩(p-3) 및 글자 크기 반응형 조절 -->
               <div
-                class="bg-zinc-50 dark:bg-zinc-800/80 p-4 rounded-xl border border-zinc-100 dark:border-zinc-700 text-center transition-colors">
-                <p class="text-[11px] font-bold text-zinc-400 dark:text-zinc-500 uppercase mb-1">출근 시간</p>
-                <p class="text-xl font-bold text-zinc-800 dark:text-zinc-100">{{ currentRecord.check_in_time }}</p>
+                class="bg-zinc-50 dark:bg-zinc-800/80 p-3 md:p-4 rounded-xl border border-zinc-100 dark:border-zinc-700 text-center transition-colors">
+                <p class="text-[10px] md:text-[11px] font-bold text-zinc-400 dark:text-zinc-500 uppercase mb-1">출근 시간</p>
+                <p class="text-lg md:text-xl font-bold text-zinc-800 dark:text-zinc-100">{{ currentRecord.check_in_time }}</p>
               </div>
               <div
-                class="bg-zinc-50 dark:bg-zinc-800/80 p-4 rounded-xl border border-zinc-100 dark:border-zinc-700 text-center transition-colors">
-                <p class="text-[11px] font-bold text-zinc-400 dark:text-zinc-500 uppercase mb-1">퇴근 시간</p>
-                <p class="text-xl font-bold text-zinc-800 dark:text-zinc-100">{{ currentRecord.check_out_time || '--:--'
-                  }}</p>
+                class="bg-zinc-50 dark:bg-zinc-800/80 p-3 md:p-4 rounded-xl border border-zinc-100 dark:border-zinc-700 text-center transition-colors">
+                <p class="text-[10px] md:text-[11px] font-bold text-zinc-400 dark:text-zinc-500 uppercase mb-1">퇴근 시간</p>
+                <p class="text-lg md:text-xl font-bold text-zinc-800 dark:text-zinc-100">{{ currentRecord.check_out_time || '--:--' }}</p>
               </div>
             </div>
 
+            <!-- 💡 수정 7: AI 분석 메시지 박스 패딩 및 텍스트 밸런스 조정 -->
             <div class="space-y-3">
               <div v-if="currentRecord.check_in_message"
-                class="p-4 bg-indigo-50/50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800/50 rounded-xl relative transition-colors">
-                <Sparkles class="size-4 text-indigo-500 dark:text-indigo-400 absolute top-3 right-3" />
-                <p class="text-xs font-bold text-indigo-900 dark:text-indigo-300 mb-1">출근 분석</p>
-                <p class="text-sm text-indigo-800 dark:text-indigo-200/80 leading-relaxed">{{
-                  currentRecord.check_in_message }}</p>
+                class="p-3 md:p-4 bg-indigo-50/50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800/50 rounded-xl relative transition-colors">
+                <Sparkles class="size-3 md:size-4 text-indigo-500 dark:text-indigo-400 absolute top-3 md:top-4 right-3 md:right-4" />
+                <p class="text-[10px] md:text-xs font-bold text-indigo-900 dark:text-indigo-300 mb-1">출근 분석</p>
+                <p class="text-xs md:text-sm text-indigo-800 dark:text-indigo-200/80 leading-relaxed">{{ currentRecord.check_in_message }}</p>
               </div>
               <div v-if="currentRecord.check_out_message"
-                class="p-4 bg-emerald-50/50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-800/50 rounded-xl relative transition-colors">
-                <Sparkles class="size-4 text-emerald-500 dark:text-emerald-400 absolute top-3 right-3" />
-                <p class="text-xs font-bold text-emerald-900 dark:text-emerald-300 mb-1">퇴근 분석</p>
-                <p class="text-sm text-emerald-800 dark:text-emerald-200/80 leading-relaxed">{{
-                  currentRecord.check_out_message }}</p>
+                class="p-3 md:p-4 bg-emerald-50/50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-800/50 rounded-xl relative transition-colors">
+                <Sparkles class="size-3 md:size-4 text-emerald-500 dark:text-emerald-400 absolute top-3 md:top-4 right-3 md:right-4" />
+                <p class="text-[10px] md:text-xs font-bold text-emerald-900 dark:text-emerald-300 mb-1">퇴근 분석</p>
+                <p class="text-xs md:text-sm text-emerald-800 dark:text-emerald-200/80 leading-relaxed">{{ currentRecord.check_out_message }}</p>
               </div>
             </div>
           </div>
 
+          <!-- 기록 없음 영역 -->
           <div v-else
-            class="flex-1 flex flex-col items-center justify-center text-zinc-400 dark:text-zinc-500 space-y-2 opacity-60 transition-colors">
-            <FileX class="size-10" />
-            <p class="text-sm">기록이 없는 날짜입니다.</p>
+            class="flex-1 flex flex-col items-center justify-center text-zinc-400 dark:text-zinc-500 space-y-2 opacity-60 py-10 transition-colors">
+            <FileX class="size-8 md:size-10" />
+            <p class="text-xs md:text-sm">기록이 없는 날짜입니다.</p>
           </div>
         </div>
       </div>
@@ -108,7 +117,7 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Sparkles, User, FileX } from 'lucide-vue-next';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+const API_BASE_URL = "https://best-semi-destinations-crossing.trycloudflare.com" || 'http://localhost:8000';
 const userId = localStorage.getItem('user_id');
 
 const currentYear = ref(new Date().getFullYear());

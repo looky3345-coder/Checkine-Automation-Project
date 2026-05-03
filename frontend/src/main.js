@@ -10,6 +10,6 @@ const pinia = createPinia()
 app.use(router) 
 app.use(pinia)
 app.use(GoogleSignInPlugin, {
-    clientId : '91256644302-918us2v875845e8gtrege2j4iqo1fsmo.apps.googleusercontent.com',
+    clientId : '394310842802-rd3srp5h3dk2jrfs828neshopkqd145a.apps.googleusercontent.com',
 })
 app.mount('#app')

@@ -16,7 +16,7 @@ app = FastAPI(title="Checkine AI System")
 # 미들웨어
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["http://localhost:5173", "https://restored-maintained-nomination-lafayette.trycloudflare.com"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

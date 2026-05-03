@@ -1,7 +1,18 @@
 <template>
+  <!-- 💡 추가: 모바일에서 메뉴가 열렸을 때 뒷배경 어둡게 처리 (클릭 시 닫힘) -->
+  <div v-if="isOpen" @click="$emit('close')" 
+    class="fixed inset-0 z-40 bg-zinc-900/50 dark:bg-black/60 backdrop-blur-sm md:hidden animate-in fade-in duration-300">
+  </div>
+
+  <!-- 💡 수정 1: 모바일은 fixed(공중 부양), PC는 relative(밀어내기) 방식으로 반응형 클래스 적용 -->
   <aside :class="[
     'flex flex-col bg-white dark:bg-zinc-950 border-r border-zinc-200 dark:border-zinc-800 transition-all duration-300 ease-in-out',
-    isOpen ? 'w-[260px]' : 'w-[70px]'
+    /* PC (md 이상) 설정: 화면을 밀어내며 줄어들기 */
+    'md:relative md:translate-x-0 md:shadow-none',
+    isOpen ? 'md:w-[260px]' : 'md:w-[70px]',
+    /* 모바일 설정: 서랍처럼 튀어나오기 */
+    'fixed inset-y-0 left-0 z-50 h-[100dvh] w-[260px]',
+    isOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
   ]">
     <div class="flex items-center gap-3 px-4 h-[64px]">
       <div :class="[
@@ -27,7 +38,10 @@
           Navigation
         </p>
         <nav class="space-y-1">
-          <button v-for="item in navItems" :key="item.title" @click="$emit('update:activeItem', item.title)" :class="[
+          <!-- 💡 수정 2: 메뉴 클릭 시 업데이트와 동시에 모바일 서랍을 닫기 위해 $emit('close') 추가 -->
+          <button v-for="item in navItems" :key="item.title" 
+            @click="$emit('update:activeItem', item.title); $emit('close')" 
+            :class="[
             'w-full flex items-center gap-3 px-3 py-2 rounded-md transition-colors group',
             activeItem === item.title
               ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-medium'
@@ -45,7 +59,9 @@
           Account
         </p>
         <nav class="space-y-1">
-          <button v-for="item in accountItems" :key="item.title" @click="$emit('update:activeItem', item.title)" :class="[
+          <button v-for="item in accountItems" :key="item.title" 
+            @click="$emit('update:activeItem', item.title); $emit('close')" 
+            :class="[
             'w-full flex items-center gap-3 px-3 py-2 rounded-md transition-colors group',
             activeItem === item.title
               ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-medium'
@@ -69,7 +85,7 @@
           <User v-else class="size-4" />
         </div>
         <div v-if="isOpen" class="flex flex-1 flex-col overflow-hidden text-left">
-          <span class="text-sm font-medium text-zinc-900 dark:text-zinc-100 leading-none">{{ authStore.userName }}</span>
+          <span class="text-sm font-medium text-zinc-900 dark:text-zinc-100 leading-none truncate">{{ authStore.userName }}</span>
           <span class="text-xs text-zinc-500 dark:text-zinc-400 truncate mt-1">{{ authStore.userEmail }}</span>
         </div>
       </div>
