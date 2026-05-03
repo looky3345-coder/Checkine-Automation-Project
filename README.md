@@ -39,6 +39,7 @@ Ai 프롬포트 기능을 도입해 근무자의 근무 패턴 분석 및, 주�
 
 ## Architecture
 
+```text
 app/
 ├── routers/ # Controller 계층: HTTP 요청/응답 처리 및 라우팅 전담
 ├── services/ # Service 계층: AI 호출, 근무 시간 연산 등 핵심 비즈니스 로직 전담
@@ -46,11 +47,9 @@ app/
 ├── schemas/ # DTO 계층: Pydantic을 활용한 도메인별 데이터 유효성 검증
 ├── models.py # 데이터베이스 테이블 스키마 정의
 └── database.py # MySQL 세션 관리
-
 - 3계층으로 나눈 이유 : API Router, DB 접근, Application 로직을 분리하여 코드 가독성과 용이성 확보, 에러 추적 활용에 도움이 될 수 있게 분리 했습니다.
-
 - 보안 강화: 외부 API 토큰 및 Webhook URL 등 민감한 정보는 모두 .env를 통해 안전하게 관리됩니다.
-
+```
 ## How To Run? (실행방법)
 
 1. Environments 설정
