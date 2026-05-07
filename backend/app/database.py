@@ -4,7 +4,7 @@ from sqlalchemy.orm import sessionmaker, declarative_base
 
 my_password = "Altmxpfl12"
 safe_password = urllib.parse.quote_plus(my_password)
-SQLALCHEMY_DATABASE_URL = f"mysql+pymysql://root:{safe_password}@localhost:3306/check_system"
+SQLALCHEMY_DATABASE_URL = f"mysql+pymysql://root:{safe_password}@db:3306/check_system"
 
 engine = create_engine(SQLALCHEMY_DATABASE_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

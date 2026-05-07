@@ -129,7 +129,6 @@ import { useAuthStore } from '@/stores/auth';
 // 아이콘 추가 임포트: Briefcase, Award 필수!
 import { Camera, User, Shield, Mail, CheckCircle2, AlertCircle, Loader2, Briefcase, Award } from 'lucide-vue-next';
 
-const API_BASE_URL = "https://best-semi-destinations-crossing.trycloudflare.com" || 'http://localhost:8000';
 const authStore = useAuthStore();
 
 const isLoading = ref(false);
@@ -195,7 +194,7 @@ const handleUpdateProfile = async () => {
       submitData.append('profile_image', selectedFile.value);
     }
 
-    const res = await fetch(`${API_BASE_URL}/api/user/profile`, {
+    const res = await fetch('/api/user/profile', {
       method: 'PUT',
       body: submitData
     });

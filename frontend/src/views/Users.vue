@@ -113,7 +113,6 @@
 import { ref, computed, onMounted } from 'vue';
 import { Users, Briefcase, RefreshCw } from 'lucide-vue-next';
 
-const API_BASE_URL = "https://best-semi-destinations-crossing.trycloudflare.com" || 'http://localhost:8000';
 const users = ref([]);
 const isLoading = ref(false);
 
@@ -127,7 +126,7 @@ const getStatusText = (status) => {
 const fetchUsers = async () => {
   isLoading.value = true;
   try {
-    const res = await fetch(`${API_BASE_URL}/api/admin/users/today`);
+    const res = await fetch('/api/admin/users/today');
     users.value = await res.json();
   } catch (error) {
     console.error("유저 데이터 로딩 실패:", error);

@@ -117,7 +117,6 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Sparkles, User, FileX } from 'lucide-vue-next';
 
-const API_BASE_URL = "https://best-semi-destinations-crossing.trycloudflare.com" || 'http://localhost:8000';
 const userId = localStorage.getItem('user_id');
 
 const currentYear = ref(new Date().getFullYear());
@@ -139,7 +138,7 @@ const currentRecord = computed(() => {
 const fetchRecords = async () => {
   if (!userId) return;
   try {
-    const res = await fetch(`${API_BASE_URL}/api/attendance/calendar/${userId}?year=${currentYear.value}&month=${currentMonth.value.toString().padStart(2, '0')}`);
+    const res = await fetch(`/api/attendance/calendar/${userId}?year=${currentYear.value}&month=${currentMonth.value.toString().padStart(2, '0')}`);
     const data = await res.json();
     monthlyRecords.value = data.records;
   } catch (error) {

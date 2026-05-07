@@ -136,7 +136,6 @@ import { setPersistence, browserSessionPersistence } from "firebase/auth";
 import { auth } from '../firebase';
 import { Mail, Lock, User, ArrowRight, Loader2, AlertCircle, CheckCircle2, PartyPopper } from 'lucide-vue-next';
 
-const API_BASE_URL = 'https://best-semi-destinations-crossing.trycloudflare.com';
 const authStore = useAuthStore();
 
 const mode = ref('login'); // 'login' | 'signup'
@@ -187,7 +186,7 @@ const handleSubmit = async () => {
 
   try {
     const endpoint = mode.value === 'login' ? '/api/auth/login/local' : '/api/auth/signup';
-    const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+    const res = await fetch(`${endpoint}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Bypass-Tunnel-Reminder': 'true'},
       body: JSON.stringify(formData)
@@ -240,7 +239,7 @@ const handleGoogleLogin = async () => {
     const idToken = await user.getIdToken(true);
 
     // 3. 우리 백엔드 서버에 검증 요청
-    const response = await fetch(`${API_BASE_URL}/api/auth/google`, {
+    const response = await fetch('/api/auth/google', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Bypass-Tunnel-Reminder': 'true'},
       body: JSON.stringify({ token: idToken })

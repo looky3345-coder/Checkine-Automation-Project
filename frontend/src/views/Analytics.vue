@@ -203,7 +203,6 @@ import {
 import { marked } from "marked";
 import html2pdf from "html2pdf.js";
 
-const API_BASE_URL = "https://best-semi-destinations-crossing.trycloudflare.com" || 'http://localhost:8000';
 const stats = ref(null);
 const userId = localStorage.getItem("user_id") || "사용자";
 // 💡 오류 방지: 데이터를 할당하기 위해 ref로 래핑
@@ -227,7 +226,7 @@ const fetchWeeklyScrum = async () => {
   isGeneratingScrum.value = true;
   try {
     const res = await fetch(
-      `${API_BASE_URL}/api/attendance/weekly-report/${userId}`
+      `/api/attendance/weekly-report/${userId}`
     );
     const data = await res.json();
 
@@ -347,7 +346,7 @@ onMounted(async () => {
   if (!userId) return;
   try {
     const res = await fetch(
-      `${API_BASE_URL}/api/attendance/stats/${userId}`
+      `/api/attendance/stats/${userId}`
     );
     // 💡 잠재적 오류 수정: response 데이터를 변수에 먼저 담고 프로퍼티 접근
     const data = await res.json();

@@ -182,8 +182,6 @@ import {
 } from "lucide-vue-next";
 import { useAuthStore } from "@/stores/auth";
 
-const API_BASE_URL =
-  "https://best-semi-destinations-crossing.trycloudflare.com" || "http://localhost:8000";
 const authStore = useAuthStore();
 
 const currentTime = ref("");
@@ -247,7 +245,7 @@ const fetchTodayStatus = async () => {
   if (!userId.value) return;
   try {
     const res = await fetch(
-      `${API_BASE_URL}/api/attendance/today/${userId.value}`
+      `/api/attendance/today/${userId.value}`
     );
     const data = await res.json();
 
@@ -293,7 +291,7 @@ const fetchTodayStatus = async () => {
 const clockIn = async () => {
   try {
     isLoading.value = true;
-    const res = await fetch(`${API_BASE_URL}/api/attendance/check-in`, {
+    const res = await fetch(`/api/attendance/check-in`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ user_id: userId.value })
@@ -342,7 +340,7 @@ const confirmClockOut = async () => {
 
   isLoading.value = true;
   try {
-    const res = await fetch(`${API_BASE_URL}/api/attendance/check-out`, {
+    const res = await fetch(`/api/attendance/check-out`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -376,7 +374,7 @@ const confirmClockOut = async () => {
 
 const sendSlackNotification = async (type, ai_message) => {
   try {
-    await fetch(`${API_BASE_URL}/api/notifications/slack`, {
+    await fetch(`/api/notifications/slack`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
