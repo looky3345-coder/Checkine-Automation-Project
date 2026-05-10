@@ -3,3 +3,4 @@ run_checkine.bat
 run_checkine.bat.txt
 test.py
 package*
+docker-compose.yml
