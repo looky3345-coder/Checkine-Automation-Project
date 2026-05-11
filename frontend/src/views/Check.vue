@@ -245,43 +245,26 @@ const updateTime = () => {
 const fetchTodayStatus = async () => {
   if (!userId.value) return;
   try {
-    const res = await http.get(
-      `/api/attendance/today/${userId.value}`
-    );
-    const data = res.data;
+    const res = await http.get(`/api/attendance/today/${userId.value}`);
+    const data = res.data; // Axios는 데이터가 이미 파싱되어 있습니다.
 
     if (data.record) {
       status.value = data.status;
       attendanceId.value = data.record.id;
 
       const ciDate = new Date(data.record.check_in_time);
-      checkInTime.value = ciDate.toLocaleTimeString("en-US", {
-        hour12: false,
-        hour: "2-digit",
-        minute: "2-digit"
-      });
+      checkInTime.value = ciDate.toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit" });
 
-      if (data.record.check_in_message)
-        checkInAiMessage.value = data.record.check_in_message;
+      if (data.record.check_in_message) checkInAiMessage.value = data.record.check_in_message;
 
       if (data.status === "WORKING") {
         workSeconds.value = Math.floor((new Date() - ciDate) / 1000);
-        const checkInDate = new Date(data.record.check_in_time);
-
-        workTimerInterval = setInterval(() => {
-          // 1씩 더하는 대신, 매번 실제 시간 차이를 계산
-          workSeconds.value = Math.floor((new Date() - checkInDate) / 1000);
-        }, 1000);
+        startWorkTimer(ciDate);
       } else if (data.status === "DONE") {
         const coDate = new Date(data.record.check_out_time);
-        checkOutTime.value = coDate.toLocaleTimeString("en-US", {
-          hour12: false,
-          hour: "2-digit",
-          minute: "2-digit"
-        });
+        checkOutTime.value = coDate.toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit" });
         workSeconds.value = data.record.work_seconds;
-        if (data.record.check_out_message)
-          checkOutAiMessage.value = data.record.check_out_message;
+        if (data.record.check_out_message) checkOutAiMessage.value = data.record.check_out_message;
       }
     }
   } catch (error) {
@@ -292,38 +275,25 @@ const fetchTodayStatus = async () => {
 const clockIn = async () => {
   try {
     isLoading.value = true;
-    const res = await http.post(`/api/attendance/check-in`, {
-      user_id : userId.value
-    });
-    if (!res.ok) throw new Error(await res.text());
-
+    // ✅ 수정: if (!res.ok) 로직 제거. 실패 시 자동으로 catch로 이동합니다.
+    const res = await http.post(`/api/attendance/check-in`, { user_id: userId.value });
     const data = res.data;
-    const ciDate = new Date(data.record.check_in_time);
 
-    checkInTime.value = ciDate.toLocaleTimeString("en-US", {
-      hour12: false,
-      hour: "2-digit",
-      minute: "2-digit"
-    });
+    const ciDate = new Date(data.record.check_in_time);
+    checkInTime.value = ciDate.toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit" });
     status.value = "WORKING";
     attendanceId.value = data.record.id;
     workSeconds.value = 0;
 
-    // 💡 AI 메시지가 있을 때만 슬랙 전송
     if (data.record.check_in_message) {
       checkInAiMessage.value = data.record.check_in_message;
       await sendSlackNotification("IN", data.record.check_in_message);
     }
 
-    const checkInDate = new Date(data.record.check_in_time);
-
-    workTimerInterval = setInterval(() => {
-      // 1씩 더하는 대신, 매번 실제 시간 차이를 계산
-      workSeconds.value = Math.floor((new Date() - checkInDate) / 1000);
-    }, 1000);
+    startWorkTimer(ciDate);
   } catch (error) {
-    alert("출근 처리 중 오류가 발생했습니다.");
-    console.error(error);
+    const errorMsg = error.response?.data?.detail || "출근 처리 중 오류가 발생했습니다.";
+    alert(errorMsg);
   } finally {
     isLoading.value = false;
   }
@@ -339,29 +309,23 @@ const confirmClockOut = async () => {
 
   isLoading.value = true;
   try {
+    // ✅ 수정: PUT 요청 시 body 데이터를 객체로 전달
     const res = await http.put(`/api/attendance/check-out`, {
-        attendance_id: attendanceId.value,
-        daily_memo: checkoutMemo.value
+      attendance_id: attendanceId.value,
+      daily_memo: checkoutMemo.value
     });
 
-    if (!res.ok) throw new Error("퇴근 처리에 실패했습니다.");
-
     const data = res.data;
-    showCheckoutModal.value = false; // 모달 닫기
+    showCheckoutModal.value = false;
 
-    // 💡 핵심 해결책: 퇴근 성공 직후, 화면 데이터를 즉시 최신화합니다! (새로고침 효과)
-    await fetchTodayStatus();
+    await fetchTodayStatus(); // 화면 데이터 최신화
 
-    // 화면 타이머 정지
-    clearInterval(workTimerInterval);
-
-    // 슬랙 알림 전송 (백엔드에서 받은 메시지가 있을 경우)
-    if (data.record && data.record.check_out_message) {
+    if (data.record?.check_out_message) {
       await sendSlackNotification("OUT", data.record.check_out_message);
     }
   } catch (error) {
-    console.error("퇴근 처리 중 오류:", error);
-    alert("퇴근 처리 중 문제가 발생했습니다.");
+    const errorMsg = error.response?.data?.detail || "퇴근 처리 중 문제가 발생했습니다.";
+    alert(errorMsg);
   } finally {
     isLoading.value = false;
   }
@@ -372,14 +336,21 @@ const sendSlackNotification = async (type, ai_message) => {
     await http.post(`/api/notifications/slack`, {
       userName: authStore.userName,
       status: type === "IN" ? "출근" : "퇴근",
-      // 💡 중요: 백엔드 SlackRequest 모델에서 정의한 이름과 똑같아야 합니다!
-      // 아까 ai_message로 고치셨다면 아래를 ai_message로 적어주세요.
       ai_message: ai_message
     });
   } catch (error) {
     console.error("슬랙 알림 전송 실패:", error);
   }
 };
+
+// 중복되는 타이머 로직을 함수로 뺐습니다.
+const startWorkTimer = (startTime) => {
+  if (workTimerInterval) clearInterval(workTimerInterval);
+  workTimerInterval = setInterval(() => {
+    workSeconds.value = Math.floor((new Date() - startTime) / 1000);
+  }, 1000);
+};
+
 onMounted(() => {
   fetchTodayStatus();
   updateTime();
