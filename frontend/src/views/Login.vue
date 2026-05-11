@@ -135,20 +135,21 @@ import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
 import { setPersistence, browserSessionPersistence } from "firebase/auth";
 import { auth } from '../firebase';
 import { Mail, Lock, User, ArrowRight, Loader2, AlertCircle, CheckCircle2, PartyPopper } from 'lucide-vue-next';
+import http from '@/api/axios';
 
 const authStore = useAuthStore();
 
-const mode = ref('login'); // 'login' | 'signup'
+const mode = ref('login');
 const isLoading = ref(false);
 const isError = ref(false);
 const sysMessage = ref('');
 const showWelcomeModal = ref(false);
-const errorMessage = ref('');
 
 const formData = reactive({
   name: '',
   email: '',
-  password: ''
+  password: '',
+  tempUserData: null // 로그인 성공 후 모달용 임시 저장소
 });
 
 const switchMode = (newMode) => {
@@ -186,13 +187,9 @@ const handleSubmit = async () => {
 
   try {
     const endpoint = mode.value === 'login' ? '/api/auth/login/local' : '/api/auth/signup';
-    const res = await fetch(`${endpoint}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Bypass-Tunnel-Reminder': 'true'},
-      body: JSON.stringify(formData)
-    });
+    const res = await http.post(endpoint, formData);
+    const data = res.data;
 
-    const data = await res.json();
     if (!res.ok) throw new Error(data.detail || '요청 처리 중 오류가 발생했습니다.');
 
     if (mode.value === 'signup') {
@@ -218,7 +215,8 @@ const handleSubmit = async () => {
       showWelcomeModal.value = true;
     }
   } catch (error) {
-    showMessage(error.message, true);
+    const errorMsg = error.response?.data?.detail || '요청 처리 중 오류가 발생했습니다.';
+    showMessage(errorMsg, true);
   } finally {
     isLoading.value = false;
   }
@@ -239,13 +237,8 @@ const handleGoogleLogin = async () => {
     const idToken = await user.getIdToken(true);
 
     // 3. 우리 백엔드 서버에 검증 요청
-    const response = await fetch('/api/auth/google', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Bypass-Tunnel-Reminder': 'true'},
-      body: JSON.stringify({ token: idToken })
-    });
-
-    const data = await response.json();
+    const res = await http.post('/api/auth/google', {token : idToken});
+    const data = res.data;
 
     if (response.ok) {
       console.log("구글 로그인 성공 데이터:", data);
@@ -283,7 +276,8 @@ const handleGoogleLogin = async () => {
     }
   } catch (error) {
     console.error("구글 로그인 에러:", error);
-    showMessage("구글 로그인 중 오류가 발생했습니다.", true);
+    const errorMsg = error.response?.data?.detail || "구글 로그인 중 오류가 발생했습니다.";
+    showMessage(errorMsg, true);
     isLoading.value = false;
   }
 };

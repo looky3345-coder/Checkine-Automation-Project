@@ -202,6 +202,7 @@ import {
 } from "lucide-vue-next";
 import { marked } from "marked";
 import html2pdf from "html2pdf.js";
+import http from '@/api/axios'
 
 const stats = ref(null);
 const userId = localStorage.getItem("user_id") || "사용자";
@@ -225,10 +226,10 @@ const fetchWeeklyScrum = async () => {
   if (!userId) return;
   isGeneratingScrum.value = true;
   try {
-    const res = await fetch(
+    const res = await http.get(
       `/api/attendance/weekly-report/${userId}`
     );
-    const data = await res.json();
+    const data = res.data;
 
     if (res.ok && data.has_data) {
       weeklyScrumContent.value = data.report_content;
@@ -345,11 +346,11 @@ const downloadPDF = () => {
 onMounted(async () => {
   if (!userId) return;
   try {
-    const res = await fetch(
+    const res = await http.get(
       `/api/attendance/stats/${userId}`
     );
     // 💡 잠재적 오류 수정: response 데이터를 변수에 먼저 담고 프로퍼티 접근
-    const data = await res.json();
+    const data = res.data;
     stats.value = data;
     if (data.user_name) userName.value = data.user_name;
   } catch (error) {

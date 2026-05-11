@@ -112,6 +112,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { Users, Briefcase, RefreshCw } from 'lucide-vue-next';
+import http from '@/api/axios'
 
 const users = ref([]);
 const isLoading = ref(false);
@@ -126,8 +127,8 @@ const getStatusText = (status) => {
 const fetchUsers = async () => {
   isLoading.value = true;
   try {
-    const res = await fetch('/api/admin/users/today');
-    users.value = await res.json();
+    const res = await http.get('/api/admin/users/today');
+    users.value = res.data;
   } catch (error) {
     console.error("유저 데이터 로딩 실패:", error);
   } finally {

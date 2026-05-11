@@ -128,7 +128,7 @@ import { ref, reactive, onMounted } from 'vue';
 import { useAuthStore } from '@/stores/auth';
 // 아이콘 추가 임포트: Briefcase, Award 필수!
 import { Camera, User, Shield, Mail, CheckCircle2, AlertCircle, Loader2, Briefcase, Award } from 'lucide-vue-next';
-
+import http from '@/api/axios';
 const authStore = useAuthStore();
 
 const isLoading = ref(false);
@@ -194,10 +194,7 @@ const handleUpdateProfile = async () => {
       submitData.append('profile_image', selectedFile.value);
     }
 
-    const res = await fetch('/api/user/profile', {
-      method: 'PUT',
-      body: submitData
-    });
+    const res = await http.put('/api/user/profile', submitData);
 
     if (!res.ok) {
       const errorData = await res.json().catch(() => ({}));
@@ -206,7 +203,7 @@ const handleUpdateProfile = async () => {
       throw new Error(errorData.detail || '프로필 업데이트에 실패했습니다.');
     }
 
-    const data = await res.json();
+    const data = res.data;
     authStore.userName = data.userName;
     localStorage.setItem('user_name', data.userName);
 
