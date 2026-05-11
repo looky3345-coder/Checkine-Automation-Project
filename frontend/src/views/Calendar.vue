@@ -116,6 +116,7 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Sparkles, User, FileX } from 'lucide-vue-next';
+import http from '@/api/axios';
 
 const userId = localStorage.getItem('user_id');
 
@@ -138,9 +139,13 @@ const currentRecord = computed(() => {
 const fetchRecords = async () => {
   if (!userId) return;
   try {
-    const res = await fetch(`/api/attendance/calendar/${userId}?year=${currentYear.value}&month=${currentMonth.value.toString().padStart(2, '0')}`);
-    const data = await res.json();
-    monthlyRecords.value = data.records;
+    const res = await http.get(`/api/attendance/calendar/${userId}`, {
+      params: {
+        year: currentYear.value,
+        month: currentMonth.value.toString().padStart(2, '0')
+      }
+    });
+    monthlyRecords.value = res.data.records;
   } catch (error) {
     console.error("캘린더 데이터 로딩 실패:", error);
   }

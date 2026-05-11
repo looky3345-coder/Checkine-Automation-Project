@@ -181,6 +181,7 @@ import {
   Edit3
 } from "lucide-vue-next";
 import { useAuthStore } from "@/stores/auth";
+import http from '@/api/axios';
 
 const authStore = useAuthStore();
 
@@ -244,10 +245,10 @@ const updateTime = () => {
 const fetchTodayStatus = async () => {
   if (!userId.value) return;
   try {
-    const res = await fetch(
+    const res = await http.get(
       `/api/attendance/today/${userId.value}`
     );
-    const data = await res.json();
+    const data = res.data;
 
     if (data.record) {
       status.value = data.status;
@@ -291,14 +292,12 @@ const fetchTodayStatus = async () => {
 const clockIn = async () => {
   try {
     isLoading.value = true;
-    const res = await fetch(`/api/attendance/check-in`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ user_id: userId.value })
+    const res = await http.post(`/api/attendance/check-in`, {
+      user_id : userId.value
     });
     if (!res.ok) throw new Error(await res.text());
 
-    const data = await res.json();
+    const data = res.data;
     const ciDate = new Date(data.record.check_in_time);
 
     checkInTime.value = ciDate.toLocaleTimeString("en-US", {
@@ -340,18 +339,14 @@ const confirmClockOut = async () => {
 
   isLoading.value = true;
   try {
-    const res = await fetch(`/api/attendance/check-out`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    const res = await http.put(`/api/attendance/check-out`, {
         attendance_id: attendanceId.value,
         daily_memo: checkoutMemo.value
-      })
     });
 
     if (!res.ok) throw new Error("퇴근 처리에 실패했습니다.");
 
-    const data = await res.json();
+    const data = res.data;
     showCheckoutModal.value = false; // 모달 닫기
 
     // 💡 핵심 해결책: 퇴근 성공 직후, 화면 데이터를 즉시 최신화합니다! (새로고침 효과)
@@ -374,16 +369,12 @@ const confirmClockOut = async () => {
 
 const sendSlackNotification = async (type, ai_message) => {
   try {
-    await fetch(`/api/notifications/slack`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        userName: authStore.userName,
-        status: type === "IN" ? "출근" : "퇴근",
-        // 💡 중요: 백엔드 SlackRequest 모델에서 정의한 이름과 똑같아야 합니다!
-        // 아까 ai_message로 고치셨다면 아래를 ai_message로 적어주세요.
-        ai_message: ai_message
-      })
+    await http.post(`/api/notifications/slack`, {
+      userName: authStore.userName,
+      status: type === "IN" ? "출근" : "퇴근",
+      // 💡 중요: 백엔드 SlackRequest 모델에서 정의한 이름과 똑같아야 합니다!
+      // 아까 ai_message로 고치셨다면 아래를 ai_message로 적어주세요.
+      ai_message: ai_message
     });
   } catch (error) {
     console.error("슬랙 알림 전송 실패:", error);
