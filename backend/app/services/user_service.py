@@ -30,7 +30,7 @@ async def update_user_profile(db: Session, user_id: int, name: str, profile_imag
         print(f"✅ 파일 저장 성공: {file_name} ({len(contents)} bytes)") 
         
         # 새 URL 생성 (💡 나중에 localhost 대신 환경변수 API_BASE_URL 로 빼면 완벽합니다)
-        image_url = f"http://localhost:8000/static/profiles/{file_name}"
+        image_url = f"/static/profiles/{file_name}"
         user.picture = image_url
 
     # 4. DB에 변경사항 저장 (CRUD)

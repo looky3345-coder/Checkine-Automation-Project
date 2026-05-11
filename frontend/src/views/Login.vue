@@ -233,11 +233,20 @@ const handleGoogleLogin = async () => {
     console.log("구글 로그인 성공 데이터:", data);
 
     let finalPicture = data.picture || user.photoURL || null;
-    if (finalPicture && finalPicture.includes('localhost:8000')) {
+    if (finalPicture) {
+      // 1) localhost:8000 주소가 오면 실제 배포된 API 주소로 교체
+      if (finalPicture.includes('localhost:8000')) {
+        finalPicture = finalPicture.replace('http://localhost:8000', import.meta.env.VITE_API_BASE_URL);
+      } 
+      // 2) 백엔드에서 '/static/...' 처럼 상대 경로로 줄 경우 대비
+      else if (finalPicture.startsWith('/')) {
+        finalPicture = `${import.meta.env.VITE_API_BASE_URL}${finalPicture}`;
+      }
+
+      // 3) 캐시 방지 타임스탬프 추가 (기존 로직 유지)
       const cleanUrl = finalPicture.split('?')[0];
       finalPicture = `${cleanUrl}?t=${new Date().getTime()}`;
     }
-
     formData.tempUserData = {
       userId: data.user_id,
       userName: data.user_name,
