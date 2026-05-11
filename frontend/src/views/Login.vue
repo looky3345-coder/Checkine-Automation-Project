@@ -131,8 +131,7 @@
 <script setup>
 import { ref, reactive } from 'vue';
 import { useAuthStore } from '@/stores/auth';
-import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
-import { setPersistence, browserSessionPersistence } from "firebase/auth";
+import { signInWithPopup, GoogleAuthProvider, setPersistence, browserSessionPersistence } from "firebase/auth";
 import { auth } from '../firebase';
 import { Mail, Lock, User, ArrowRight, Loader2, AlertCircle, CheckCircle2, PartyPopper } from 'lucide-vue-next';
 import http from '@/api/axios';
@@ -149,7 +148,7 @@ const formData = reactive({
   name: '',
   email: '',
   password: '',
-  tempUserData: null // 로그인 성공 후 모달용 임시 저장소
+  tempUserData: null 
 });
 
 const switchMode = (newMode) => {
@@ -157,7 +156,6 @@ const switchMode = (newMode) => {
   sysMessage.value = '';
   formData.name = '';
   formData.password = '';
-  // 이메일은 편의상 남겨둡니다.
 };
 
 const showMessage = (msg, error = false) => {
@@ -166,55 +164,50 @@ const showMessage = (msg, error = false) => {
   setTimeout(() => { sysMessage.value = ''; }, 5000);
 };
 
-// 모달 팝업 닫기 후 로그인 창으로 이동하기
 const closeModalAndLogin = () => {
   showWelcomeModal.value = false;
-
   if (mode.value === 'signup') {
     switchMode('login');
   } else if (formData.tempUserData) {
-    // 💡 tempUserData 안에 있는 값들을 스토어에 그대로 주입
     authStore.login(formData.tempUserData);
-
-    formData.tempUserData = null; // 사용 후 비우기
+    formData.tempUserData = null;
   }
 };
 
-// 폼 제출 핸들러 (로컬 로그인 / 회원가입 분기)
+// 1. 로컬 로그인 / 회원가입 핸들러
 const handleSubmit = async () => {
   isLoading.value = true;
   sysMessage.value = '';
 
   try {
     const endpoint = mode.value === 'login' ? '/api/auth/login/local' : '/api/auth/signup';
+    
+    // Axios는 에러(4xx, 5xx)가 나면 바로 catch 블록으로 던집니다.
     const res = await http.post(endpoint, formData);
-    const data = res.data;
-
-    if (!res.ok) throw new Error(data.detail || '요청 처리 중 오류가 발생했습니다.');
+    const data = res.data; 
 
     if (mode.value === 'signup') {
       showWelcomeModal.value = true;
     } else {
-
       let finalPicture = data.picture || null;
       if (finalPicture && finalPicture.includes('localhost:8000')) {
         const cleanUrl = finalPicture.split('?')[0];
         finalPicture = `${cleanUrl}?t=${new Date().getTime()}`;
       }
       formData.tempUserData = {
-        userId: data.user_id,      // data.user_id -> userId
-        userName: data.user_name,  // data.user_name -> userName
+        userId: data.user_id,
+        userName: data.user_name,
         role: data.role || "USER",
         picture: finalPicture,
         email: data.email,
         provider: 'LOCAL'
       };
 
-      // 모달에 이름 표시를 위해 설정
       formData.name = data.user_name;
       showWelcomeModal.value = true;
     }
   } catch (error) {
+    // 서버가 에러 메시지를 보냈다면(error.response), 그 내용을 표시합니다.
     const errorMsg = error.response?.data?.detail || '요청 처리 중 오류가 발생했습니다.';
     showMessage(errorMsg, true);
   } finally {
@@ -222,66 +215,55 @@ const handleSubmit = async () => {
   }
 };
 
-// 구글 로그인 함수
+// 2. 구글 로그인 함수
 const handleGoogleLogin = async () => {
   const provider = new GoogleAuthProvider();
   isLoading.value = true;
 
   try {
-    // 1. 세션 유지 설정
     await setPersistence(auth, browserSessionPersistence);
-
-    // 2. 구글 팝업 실행
     const result = await signInWithPopup(auth, provider);
     const user = result.user;
     const idToken = await user.getIdToken(true);
 
-    // 3. 우리 백엔드 서버에 검증 요청
-    const res = await http.post('/api/auth/google', {token : idToken});
+    // ✅ 수정: res로 정의하고, response.ok 체크는 삭제 (성공 시에만 여기 도달)
+    const res = await http.post('/api/auth/google', { token: idToken });
     const data = res.data;
 
-    if (response.ok) {
-      console.log("구글 로그인 성공 데이터:", data);
+    console.log("구글 로그인 성공 데이터:", data);
 
-      let finalPicture = data.picture || user.photoURL || null;
-      if (finalPicture && finalPicture.includes('localhost:8000')) {
-        const cleanUrl = finalPicture.split('?')[0];
-        finalPicture = `${cleanUrl}?t=${new Date().getTime()}`;
-      }
-
-      // 💡 [중요] 즉시 로그인(authStore.login)하지 않고 데이터를 임시 보관!
-      // 그래야 Home.vue의 watch가 작동하지 않아 페이지가 이동되지 않습니다.
-      formData.tempUserData = {
-        userId: data.user_id,
-        userName: data.user_name,
-        role: data.role || "USER",
-        picture: finalPicture,
-        email: data.email || user.email,
-        provider: 'GOOGLE'
-      };
-
-      // 💡 모달에 표시될 이름 설정 및 모달 오픈
-      formData.name = data.user_name;
-
-      // 약간의 지연 시간을 주어 브라우저 포커스가 완전히 돌아온 후 모달을 띄웁니다.
-      setTimeout(() => {
-        showWelcomeModal.value = true;
-        isLoading.value = false;
-      }, 100);
-
-      // 세션 토큰은 미리 저장
-      sessionStorage.setItem('token', idToken);
-    } else {
-      throw new Error(data.detail || "구글 인증 실패");
+    let finalPicture = data.picture || user.photoURL || null;
+    if (finalPicture && finalPicture.includes('localhost:8000')) {
+      const cleanUrl = finalPicture.split('?')[0];
+      finalPicture = `${cleanUrl}?t=${new Date().getTime()}`;
     }
+
+    formData.tempUserData = {
+      userId: data.user_id,
+      userName: data.user_name,
+      role: data.role || "USER",
+      picture: finalPicture,
+      email: data.email || user.email,
+      provider: 'GOOGLE'
+    };
+
+    formData.name = data.user_name;
+
+    setTimeout(() => {
+      showWelcomeModal.value = true;
+      isLoading.value = false;
+    }, 100);
+
+    sessionStorage.setItem('token', idToken);
+    
   } catch (error) {
     console.error("구글 로그인 에러:", error);
+    // 404 등 서버 에러 발생 시 처리
     const errorMsg = error.response?.data?.detail || "구글 로그인 중 오류가 발생했습니다.";
     showMessage(errorMsg, true);
     isLoading.value = false;
   }
 };
-
 </script>
 
 <style scoped>
