@@ -116,14 +116,25 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Sparkles, User, FileX } from 'lucide-vue-next';
+import { useAuthStore } from "@/stores/auth"; // ✅ 일관성을 위해 추가
 import http from '@/api/axios';
 
-const userId = localStorage.getItem('user_id');
+const authStore = useAuthStore();
+
+// ✅ 수정: 다른 페이지와 마찬가지로 Store에서 먼저 가져오고 없으면 로컬스토리지 확인
+const userId = computed(() => authStore.userId || localStorage.getItem('user_id'));
 
 const currentYear = ref(new Date().getFullYear());
 const currentMonth = ref(new Date().getMonth() + 1);
 const selectedDate = ref(new Date().getDate());
 const monthlyRecords = ref([]);
+
+// 💡 날짜 문자열(YYYY-MM-DD)을 만드는 로직이 중복되어 함수로 분리했습니다.
+const formatDateStr = (date) => {
+  const mm = currentMonth.value.toString().padStart(2, '0');
+  const dd = date.toString().padStart(2, '0');
+  return `${currentYear.value}-${mm}-${dd}`;
+};
 
 // 달력 격자 렌더링용 계산 로직
 const firstDayOfMonth = computed(() => new Date(currentYear.value, currentMonth.value - 1, 1).getDay());
@@ -131,30 +142,32 @@ const daysInMonth = computed(() => new Date(currentYear.value, currentMonth.valu
 
 // 현재 선택된 날짜의 데이터 객체 찾기
 const currentRecord = computed(() => {
-  const dateStr = `${currentYear.value}-${currentMonth.value.toString().padStart(2, '0')}-${selectedDate.value.toString().padStart(2, '0')}`;
+  const dateStr = formatDateStr(selectedDate.value);
   return monthlyRecords.value.find(r => r.date === dateStr);
 });
 
 // 백엔드 API에서 해당 연/월 데이터 가져오기
 const fetchRecords = async () => {
-  if (!userId) return;
+  if (!userId.value) return; // ✅ .value 추가
   try {
-    const res = await http.get(`/api/attendance/calendar/${userId}`, {
+    const res = await http.get(`/api/attendance/calendar/${userId.value}`, {
       params: {
         year: currentYear.value,
         month: currentMonth.value.toString().padStart(2, '0')
       }
     });
+    // Axios는 이미 JSON 파싱이 완료된 데이터를 res.data에 담고 있습니다.
     monthlyRecords.value = res.data.records;
   } catch (error) {
-    console.error("캘린더 데이터 로딩 실패:", error);
+    // ✅ 에러 로그에 서버 응답 메시지도 포함하면 디버깅이 편해집니다.
+    const errorMsg = error.response?.data?.detail || "데이터 로딩 실패";
+    console.error("캘린더 데이터 로딩 실패:", errorMsg);
   }
 };
 
 // 특정 날짜에 데이터가 있는지 확인 (보라색 점 표시용)
 const hasRecord = (date) => {
-  const dateStr = `${currentYear.value}-${currentMonth.value.toString().padStart(2, '0')}-${date.toString().padStart(2, '0')}`;
-  return monthlyRecords.value.some(r => r.date === dateStr);
+  return monthlyRecords.value.some(r => r.date === formatDateStr(date));
 };
 
 const selectDate = (date) => { selectedDate.value = date; };
