@@ -4,6 +4,7 @@ from fastapi.staticfiles import StaticFiles
 from database import engine, Base
 from core.firebase_config import init_firebase
 from routers import auth, attendance, user, admin, notification
+from app.middleware.tenant import TenantMiddleware
 
 # DB 테이블 생성
 Base.metadata.create_all(bind=engine)
@@ -12,6 +13,9 @@ Base.metadata.create_all(bind=engine)
 init_firebase()
 
 app = FastAPI(title="Checkine AI System")
+
+# Tenant 미들웨어 추가
+app.add_middleware(TenantMiddleware)
 
 # 미들웨어
 app.add_middleware(

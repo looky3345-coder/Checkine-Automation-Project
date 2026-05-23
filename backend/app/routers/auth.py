@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 from database import get_db
 
-from schemas.auth_schema import GoogleToken, UserSignup, UserLogin
+from schemas.auth_schema import GoogleToken, UserSignup, UserLogin, UserSignupWithInvite
 from services import auth_service # 💡 핵심: 서비스 임포트
 
 router = APIRouter(prefix="/api/auth", tags=["Auth"])
@@ -19,3 +19,7 @@ def local_signup(user_data: UserSignup, db: Session = Depends(get_db)):
 @router.post("/login/local")
 def local_login(user_data: UserLogin, db: Session = Depends(get_db)):
     return auth_service.process_local_login(db, user_data)
+
+@router.post("/signup/invite", status_code=status.HTTP_201_CREATED)
+def invite_signup(user_data: UserSignupWithInvite, db: Session = Depends(get_db)):
+    return auth_service.process_invite_signup(db, user_data)
