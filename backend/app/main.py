@@ -14,9 +14,6 @@ init_firebase()
 
 app = FastAPI(title="Checkine AI System")
 
-# Tenant 미들웨어 추가
-app.add_middleware(TenantMiddleware)
-
 # 미들웨어
 app.add_middleware(
     CORSMiddleware,
@@ -27,6 +24,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Tenant 미들웨어 추가
+app.add_middleware(TenantMiddleware)
+
 
 # 정적 파일 경로
 app.mount("/static", StaticFiles(directory="static"), name="static")
