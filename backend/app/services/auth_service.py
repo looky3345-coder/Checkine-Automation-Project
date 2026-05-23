@@ -7,7 +7,7 @@ import time
 from crud import crud_user
 from models import User
 from schemas.auth_schema import UserSignup, UserLogin # (만약 schema 폴더를 분리했다면 경로 수정)
-from utils.security import get_password_hash, verify_password
+from utils.security import get_password_hash, verify_password, create_access_token
 
 def process_google_login(db: Session, token: str):
     try:
@@ -54,7 +54,8 @@ def process_local_signup(db: Session, user_data: UserSignup):
         email=user_data.email, 
         name=user_data.name, 
         hashed_password=get_password_hash(user_data.password), 
-        auth_provider="LOCAL"
+        auth_provider="LOCAL",
+        branch_id=user_data.branch_id
     )
     created_user = crud_user.create_user(db, new_user)
     
@@ -69,7 +70,7 @@ def process_local_login(db: Session, user_data: UserLogin):
         raise HTTPException(status_code=401, detail="구글로 가입된 계정입니다. 구글 로그인을 이용해 주세요.")
     if not verify_password(user_data.password, user.hashed_password):
         raise HTTPException(status_code=401, detail="비밀번호가 올바르지 않습니다.")
-        
+    token = create_access_token(user_id=user.id, branch_id=user.branch_id)
     return {
         "message": "로그인 성공", 
         "user_id": user.id, 
@@ -77,5 +78,5 @@ def process_local_login(db: Session, user_data: UserLogin):
         "email": user.email, 
         "role": user.role, 
         "picture": user.picture,
-        "token": "local-fake-token-123" 
+        "token": token
     }
