@@ -11,6 +11,8 @@ class TenantMiddleware(BaseHTTPMiddleware):
         token = current_branch_id.set(branch_id)
         try:
             response = await call_next(request)
+            if request.method == "OPTIONS":
+                return await call_next(request)
             return response
         finally:
             current_branch_id.reset(token)
