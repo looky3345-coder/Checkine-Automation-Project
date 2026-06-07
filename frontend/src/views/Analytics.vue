@@ -241,13 +241,13 @@ const fetchWeeklyScrum = async () => {
 };
 
 const summaryItems = computed(() => {
-  if (!stats.value) return [];
+  if (!stats.value?.has_data || !stats.value.summary) return [];
   const s = stats.value.summary;
   return [
     { label: "출석일", value: `${s.total_days}일`, icon: Calendar, color: "text-violet-500" },
     { label: "평균 출근", value: s.avg_check_in, icon: Clock, color: "text-blue-500" },
     { label: "총 근무", value: `${s.total_work_hours}h`, icon: Zap, color: "text-amber-500" },
-    { label: "이번 달", value: `${stats.value.month}월`, icon: BarChart3, color: "text-green-500" },
+    { label: "평균 근무", value: `${s.avg_work_hours}h`, icon: BarChart3, color: "text-green-500" },
   ];
 });
 
