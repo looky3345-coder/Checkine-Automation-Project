@@ -4,14 +4,13 @@ from sqlalchemy.orm import Session
 from firebase_admin import auth
 import time
 
-from crud import crud_user
-from models import User
-from schemas.auth_schema import UserSignup, UserLogin # (만약 schema 폴더를 분리했다면 경로 수정)
+from crud import crud_user, crud_branch
+from models.user import User
+from schemas.auth_schema import UserSignup, UserLogin, UserSignupWithInvite, UserGoogleSignup # (만약 schema 폴더를 분리했다면 경로 수정)
 from utils.security import get_password_hash, verify_password, create_access_token
 
 def process_google_login(db: Session, token: str):
     try:
-        time.sleep(1) # (참고: 실제 서비스 배포 시에는 로딩 지연을 막기 위해 지워주세요)
         decoded_token = auth.verify_id_token(token)
         uid = decoded_token.get('uid')
         email = decoded_token.get('email')
@@ -22,9 +21,17 @@ def process_google_login(db: Session, token: str):
         user = crud_user.get_user_by_uid(db, uid)
         
         if not user:
-            # 신규 유저 생성
-            new_user = User(uid=uid, email=email, name=name, picture=google_picture, auth_provider="GOOGLE")
-            user = crud_user.create_user(db, new_user)
+           raise HTTPException(
+                status_code=400,
+                detail={
+                    "message": "신규 가입이 필요한 계정입니다.",
+                    "needs_onboarding": True,
+                    "email" : email,
+                    "name" : name,
+                    "uid" : uid,
+                    "picture" : google_picture
+                }
+            )
         else:
             # 기존 유저 업데이트 로직
             user.name = name 
@@ -41,8 +48,13 @@ def process_google_login(db: Session, token: str):
             "picture": user.picture 
         }
         
+    except HTTPException as he:
+        # 1. 우리가 의도한 400 에러(가입 필요)는 그대로 클라이언트로 보냄
+        raise he 
+    
     except Exception as e:
-        print("구글 로그인 에러:", e)
+        # 2. 예상치 못한 진짜 서버 에러(500 등)만 여기서 잡아서 401로 변환
+        print("구글 로그인 에러 (예상치 못한 에러):", e)
         raise HTTPException(status_code=401, detail="유효하지 않은 구글 토큰입니다.")
 
 def process_local_signup(db: Session, user_data: UserSignup):
@@ -79,4 +91,65 @@ def process_local_login(db: Session, user_data: UserLogin):
         "role": user.role, 
         "picture": user.picture,
         "token": token
+    }
+
+def process_invite_signup(db: Session, user_data: UserSignupWithInvite):
+    # 1. 이미 존재하는 이메일인지 확인
+    existing_user = crud_user.get_user_by_email(db, user_data.email)
+    if existing_user:
+        raise HTTPException(status_code=400, detail="이미 사용 중인 이메일입니다.")
+
+    # 2. 초대 코드로 사업장(Branch) 조회
+    branch = crud_branch.get_branch_by_invite_code(db, user_data.invite_code)
+    
+    # 3. 초대 코드가 존재하지 않으면 에러 반환
+    if not branch:
+        raise HTTPException(status_code=400, detail="유효하지 않은 초대 코드입니다.")
+
+    # 4. 사용자 생성 (branch_id 매핑)
+    new_user = User(
+        email=user_data.email, 
+        name=user_data.name, 
+        hashed_password=get_password_hash(user_data.password), 
+        auth_provider="LOCAL",
+        branch_id=branch.id  # 💡 이게 핵심! 가입과 동시에 사업장 소속 고정
+    )
+    
+    created_user = crud_user.create_user(db, new_user)
+    
+    return {"message": "회원가입 완료", "user_id": created_user.id}
+
+def process_google_signup(db: Session, user_data: UserGoogleSignup):
+    # 1. 입력받은 초대 코드로 branch(사업장) 존재 여부 확인
+    branch = crud_branch.get_branch_by_invite_code(db, user_data.invite_code)
+    if not branch:
+        raise HTTPException(status_code=400, detail="유효하지 않은 초대 코드입니다.")
+
+    # 2. 이미 존재하는 유저인지 안전하게 한 번 더 체크
+    existing_user = crud_user.get_user_by_uid(db, user_data.uid)
+    if existing_user:
+        raise HTTPException(status_code=400, detail="이미 가입된 구글 계정입니다.")
+
+    # 3. 신규 구글 유저 객체 생성 (branch_id를 드디어 안전하게 바인딩!)
+    new_user = User(
+        uid=user_data.uid,
+        email=user_data.email,
+        name=user_data.name,
+        picture=user_data.picture,
+        auth_provider="GOOGLE",
+        branch_id=branch.id,  # 💡 이제는 결코 NULL이 될 수 없습니다!
+        role="USER"           # 기본 권한 설정
+    )
+
+    # 4. DB에 유저 저장
+    saved_user = crud_user.create_user(db, new_user)
+
+    # 5. 최종 성공 응답 포맷 반환 (프론트엔드 로그인 처리와 동일한 규격)
+    return {
+        "message": "구글 회원가입 및 로그인 성공",
+        "user_name": saved_user.name,
+        "email": saved_user.email,
+        "user_id": saved_user.id,
+        "role": saved_user.role,
+        "picture": saved_user.picture
     }

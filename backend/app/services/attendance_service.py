@@ -3,7 +3,8 @@ from datetime import timedelta
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from utils.kst import get_kst_now
-from models import Attendance, MonthlyReport
+from models.attendance import Attendance
+from models.monthly_report import MonthlyReport
 from crud import crud_attendance
 from services.ai_service import (
     analyze_commute_pattern, 

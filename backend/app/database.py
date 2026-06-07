@@ -4,7 +4,7 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker, declarative_base, Session, with_loader_criteria
 # 새로 만든 contextvar 파일을 임포트
 from app.core.tenant import current_branch_id 
-from app.models.base import HasBranchColumn
+from app.models.base import HasBranchColumn, Base
 
 # 보안: 비밀번호는 환경변수로 관리하세요!
 my_password = os.getenv("DB_PASSWORD", "Altmxpfl12") 
@@ -13,7 +13,6 @@ SQLALCHEMY_DATABASE_URL = f"mysql+pymysql://root:{safe_password}@db:3306/check_s
 
 engine = create_engine(SQLALCHEMY_DATABASE_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-Base = declarative_base()
 
 # 💡 핵심: 모든 ORM 쿼리에 branch_id 필터 자동 주입
 @event.listens_for(Session, "do_orm_execute")

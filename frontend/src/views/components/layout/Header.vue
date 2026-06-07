@@ -31,7 +31,7 @@
      class="size-full object-cover" 
      referrerpolicy="no-referrer" 
      @error="authStore.userPicture = null" />
-            <span v-else class="text-xs md:text-sm">{{ authStore.userName.charAt(0) }}</span>
+            <span v-else class="text-xs md:text-sm">{{ authStore.userName ? authStore.userName.charAt(0) : 'U' }}</span>
           </div>
           <!-- 💡 수정: 좁은 모바일 화면에서는 이름을 숨기고 프로필 사진만 보여줌 -->
           <span class="hidden md:inline-block text-sm font-bold text-zinc-700 dark:text-zinc-300">{{ authStore.userName }}님</span>

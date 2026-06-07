@@ -2,6 +2,8 @@
 from sqlalchemy.orm import Session
 from utils.kst import get_kst_now
 from crud import crud_user, crud_attendance
+import uuid
+from models.branch import Branch
 
 def get_today_users_status(db: Session):
     today_str = get_kst_now().strftime("%Y-%m-%d")
@@ -26,3 +28,19 @@ def get_today_users_status(db: Session):
         })
         
     return result
+
+def create_new_branch(db: Session, branch_name: str):
+    # 1. 초대 코드 자동 생성 (UUID 앞 8자리 또는 랜덤 문자열 사용)
+    new_invite_code = f"CODE_{uuid.uuid4().hex[:6].upper()}"
+    
+    # 2. 브랜치 생성
+    new_branch = Branch(
+        id=str(uuid.uuid4()), # 고유 ID
+        name=branch_name,
+        invite_code=new_invite_code
+    )
+    
+    db.add(new_branch)
+    db.commit()
+    db.refresh(new_branch)
+    return new_branch

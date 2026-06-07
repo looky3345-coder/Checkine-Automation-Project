@@ -196,20 +196,23 @@ import CalendarView from "./Calendar.vue";
 import AnalyticsView from "./Analytics.vue";
 import ProfileView from "./Profile.vue";
 import SettingsView from "./Settings.vue";
-import UsersView from "./Users.vue"; // 💡 Users 임포트 확인!
-import { Home, Search, Users, FileText, BarChart3, Mail, Calendar as CalendarIcon, Bell, Settings, User as UserIcon, Clock, ShieldAlert } from "lucide-vue-next";
+import UsersView from "./Users.vue"; 
+import { Home, BarChart3, FileText, Users, Clock, Calendar as CalendarIcon, Bell, Settings, User as UserIcon } from "lucide-vue-next";
 
 const authStore = useAuthStore();
 const isSidebarOpen = ref(true);
-const activeItem = ref(authStore.isLoggedIn ? "Check" : "Home");
+
+// 💡 수정 1: 로그인되어 있으면 첫 진입 화면을 '근태 시스템' 또는 '메인 페이지'로 깔끔하게 통일
+const activeItem = ref(authStore.isLoggedIn ? "근태 시스템" : "메인 페이지");
 
 const typedText = ref('');
 const fullText = "AI와 함께하는 근태 관리 서비스, 당신과 함께합니다.";
 let charIndex = 0;
 
+// 💡 수정 2: 로그인 성공 시 화면을 'Check'가 아니라 navigationItems에 정의된 '근태 시스템'으로 정확히 변경!
 watch(() => authStore.isLoggedIn, (newValue) => {
   if (newValue === true) {
-    activeItem.value = 'Check';
+    activeItem.value = '근태 시스템';
   }
 });
 
@@ -229,25 +232,30 @@ const settingsItems = [
 ];
 
 onMounted(() => {
-  // 💡 새로고침 시 스토어에 이름이 '사용자'로 초기화되어 있다면 다시 읽어오기
-  const savedName = localStorage.getItem('user_name');
-  if (savedName && authStore.userName === '사용자') {
-    authStore.userName = savedName;
+  // 💡 수정 3: 새로고침 시 이름뿐만 아니라 '이메일' 및 주요 정보가 누락되지 않도록 로컬스토리지 백업 데이터 재매핑
+  if (authStore.isLoggedIn) {
+    const savedName = localStorage.getItem('user_name');
+    const savedEmail = localStorage.getItem('user_email');
+    const savedRole = localStorage.getItem('user_role');
+    const savedPicture = localStorage.getItem('user_picture');
+
+    if (savedName) authStore.userName = savedName;
+    if (savedEmail) authStore.userEmail = savedEmail;
+    if (savedRole) authStore.userRole = savedRole;
+    if (savedPicture) authStore.userPicture = savedPicture;
+    
+    // 💡 초기 진입 메뉴를 '근태 시스템'으로 안전하게 고정
+    activeItem.value = '근태 시스템';
   }
 
-  // 로그인 상태라면 화면 이동
-  if (authStore.isLoggedIn) {
-    activeItem.value = '메인 페이지';
-  }
   const typeEffect = () => {
     if (charIndex < fullText.length) {
       typedText.value += fullText.charAt(charIndex);
       charIndex++;
-      setTimeout(typeEffect, 60); // 타이핑 속도 (ms)
+      setTimeout(typeEffect, 60); 
     }
   };
 
-  // 페이지 진입 후 약간의 딜레이 뒤에 시작
   setTimeout(typeEffect, 600);
 });
 </script>
