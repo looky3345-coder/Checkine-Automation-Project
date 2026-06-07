@@ -213,7 +213,8 @@ const handleSubmit = async () => {
         role: data.role || "USER",
         picture: finalPicture,
         email: data.email,
-        provider: 'LOCAL'
+        provider: 'LOCAL',
+        token: data.token || null
       };
 
       formData.name = data.user_name;
@@ -306,7 +307,8 @@ const handleGoogleLogin = async () => {
       role: data.role || 'USER',
       picture: finalPicture,
       email: data.email,
-      provider: 'GOOGLE'
+      provider: 'GOOGLE',
+      token: data.token || null
     };
     formData.name = data.user_name;
 

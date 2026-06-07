@@ -197,7 +197,7 @@ import AnalyticsView from "./Analytics.vue";
 import ProfileView from "./Profile.vue";
 import SettingsView from "./Settings.vue";
 import UsersView from "./Users.vue"; 
-import { Home, BarChart3, FileText, Users, Clock, Calendar as CalendarIcon, Bell, Settings, User as UserIcon } from "lucide-vue-next";
+import { Home, BarChart3, FileText, Users, Clock, Calendar as CalendarIcon, Bell, Settings, User as UserIcon, ShieldAlert } from "lucide-vue-next";
 
 const authStore = useAuthStore();
 const isSidebarOpen = ref(true);
@@ -207,7 +207,6 @@ const activeItem = ref(authStore.isLoggedIn ? "근태 시스템" : "메인 페�
 
 const typedText = ref('');
 const fullText = "AI와 함께하는 근태 관리 서비스, 당신과 함께합니다.";
-let charIndex = 0;
 
 // 💡 수정 2: 로그인 성공 시 화면을 'Check'가 아니라 navigationItems에 정의된 '근태 시스템'으로 정확히 변경!
 watch(() => authStore.isLoggedIn, (newValue) => {
@@ -248,11 +247,12 @@ onMounted(() => {
     activeItem.value = '근태 시스템';
   }
 
+  let charIndex = 0;
   const typeEffect = () => {
     if (charIndex < fullText.length) {
       typedText.value += fullText.charAt(charIndex);
       charIndex++;
-      setTimeout(typeEffect, 60); 
+      setTimeout(typeEffect, 60);
     }
   };
 

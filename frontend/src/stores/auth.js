@@ -6,6 +6,7 @@ export const useAuthStore = defineStore('auth', {
   state: () => ({
     // 💡 저장소에 값이 있으면 그 값을 쓰고, 없으면 기본값을 씁니다.
     isLoggedIn: localStorage.getItem('user_id') !== null,
+    token: localStorage.getItem('token') || null,
     userId: localStorage.getItem('user_id') || null,
     userName: localStorage.getItem('user_name') || '사용자', // 💡 핵심
     userRole: localStorage.getItem('user_role') || 'USER',
@@ -23,6 +24,7 @@ export const useAuthStore = defineStore('auth', {
   actions: {
     login(userData) {
       this.isLoggedIn = true;
+      this.token = userData.token || null;
       this.userId = userData.userId;
       this.userName = userData.userName;
       this.userRole = userData.role || 'USER';
@@ -32,6 +34,7 @@ export const useAuthStore = defineStore('auth', {
       this.userDept = userData.department || '미지정 부서';
       this.userPosition = userData.position || '사원';
       // 💡 브라우저 저장소에 꼼꼼히 기록 (Key 이름을 확실히 맞춤)
+      if (this.token) localStorage.setItem('token', this.token);
       localStorage.setItem('user_id', this.userId);
       localStorage.setItem('user_name', this.userName);
       localStorage.setItem('user_role', this.userRole);

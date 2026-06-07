@@ -39,13 +39,15 @@ def process_google_login(db: Session, token: str):
                 user.picture = google_picture
             user = crud_user.update_user(db, user)
 
+        jwt_token = create_access_token(user_id=user.id, branch_id=user.branch_id)
         return {
-            "message": "구글 로그인 성공", 
-            "user_name": user.name, 
-            "email": email, 
-            "user_id": user.id, 
-            "role": user.role, 
-            "picture": user.picture 
+            "message": "구글 로그인 성공",
+            "user_name": user.name,
+            "email": email,
+            "user_id": user.id,
+            "role": user.role,
+            "picture": user.picture,
+            "token": jwt_token
         }
         
     except HTTPException as he:
