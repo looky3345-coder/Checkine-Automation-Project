@@ -294,12 +294,22 @@ const handleGoogleLogin = async () => {
     const res = await http.post('/api/auth/google', { token: idToken });
     const data = res.data;
 
-    // (기존 로그인 성공 로직 그대로...)
-    // ... (finalPicture 처리 로직) ...
-    
-    formData.tempUserData = { /* ... 기존과 동일 ... */ };
+    let finalPicture = data.picture || null;
+    if (finalPicture && finalPicture.includes('localhost:8000')) {
+      const cleanUrl = finalPicture.split('?')[0];
+      finalPicture = `${cleanUrl}?t=${new Date().getTime()}`;
+    }
+
+    formData.tempUserData = {
+      userId: data.user_id,
+      userName: data.user_name,
+      role: data.role || 'USER',
+      picture: finalPicture,
+      email: data.email,
+      provider: 'GOOGLE'
+    };
     formData.name = data.user_name;
-    
+
     showWelcomeModal.value = true;
     sessionStorage.setItem('token', idToken);
     
