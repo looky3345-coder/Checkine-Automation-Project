@@ -240,7 +240,21 @@ const fetchWeeklyScrum = async () => {
   }
 };
 
-// ... (openPreview, summaryItems, formattedAiReport, printPDF, downloadPDF 로직은 동일)
+const summaryItems = computed(() => {
+  if (!stats.value) return [];
+  const s = stats.value.summary;
+  return [
+    { label: "출석일", value: `${s.total_days}일`, icon: Calendar, color: "text-violet-500" },
+    { label: "평균 출근", value: s.avg_check_in, icon: Clock, color: "text-blue-500" },
+    { label: "총 근무", value: `${s.total_work_hours}h`, icon: Zap, color: "text-amber-500" },
+    { label: "이번 달", value: `${stats.value.month}월`, icon: BarChart3, color: "text-green-500" },
+  ];
+});
+
+const formattedAiReport = computed(() => {
+  if (!stats.value?.ai_report) return "";
+  return marked.parse(stats.value.ai_report, { breaks: true, gfm: true });
+});
 
 const openPreview = async () => {
   isGenerating.value = true;
