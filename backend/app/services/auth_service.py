@@ -53,9 +53,9 @@ def process_google_login(db: Session, token: str):
         raise he 
     
     except Exception as e:
-        # 2. 예상치 못한 진짜 서버 에러(500 등)만 여기서 잡아서 401로 변환
-        print("구글 로그인 에러 (예상치 못한 에러):", e)
-        raise HTTPException(status_code=401, detail="유효하지 않은 구글 토큰입니다.")
+        # 2. 예상치 못한 진짜 서버 에러 — 실제 원인을 로그와 응답에 노출
+        print(f"구글 로그인 에러: {type(e).__name__}: {e}")
+        raise HTTPException(status_code=500, detail=f"서버 오류: {str(e)}")
 
 def process_local_signup(db: Session, user_data: UserSignup):
     existing_user = crud_user.get_user_by_email(db, user_data.email)
