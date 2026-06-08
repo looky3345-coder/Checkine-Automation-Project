@@ -145,6 +145,17 @@ import http from '@/api/axios';
 
 const authStore = useAuthStore();
 
+// 상대경로(/static/...)를 절대경로로 변환하는 헬퍼 (업로드된 프로필 사진 처리)
+const resolveProfilePicture = (picture) => {
+  if (!picture) return null;
+  if (!picture.startsWith('http')) {
+    const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
+    const cleanPath = picture.split('?')[0];
+    return `${baseUrl}${cleanPath}?t=${new Date().getTime()}`;
+  }
+  return picture; // 이미 절대 URL (Google 사진 등)
+};
+
 const mode = ref('login');
 const isLoading = ref(false);
 const isError = ref(false);
@@ -200,12 +211,8 @@ const handleSubmit = async () => {
       const res = await http.post(endpoint, payload);
       const data = res.data; 
 
-      let finalPicture = data.picture || null;
-      if (finalPicture && finalPicture.includes('localhost:8000')) {
-        const cleanUrl = finalPicture.split('?')[0];
-        finalPicture = `${cleanUrl}?t=${new Date().getTime()}`;
-      }
-      
+      const finalPicture = resolveProfilePicture(data.picture);
+
       // 💡 Pinia 규격(userId, userName)에 완벽하게 일치시킴
       formData.tempUserData = {
         userId: data.user_id,
@@ -295,11 +302,7 @@ const handleGoogleLogin = async () => {
     const res = await http.post('/api/auth/google', { token: idToken });
     const data = res.data;
 
-    let finalPicture = data.picture || null;
-    if (finalPicture && finalPicture.includes('localhost:8000')) {
-      const cleanUrl = finalPicture.split('?')[0];
-      finalPicture = `${cleanUrl}?t=${new Date().getTime()}`;
-    }
+    const finalPicture = resolveProfilePicture(data.picture);
 
     formData.tempUserData = {
       userId: data.user_id,
