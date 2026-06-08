@@ -34,10 +34,7 @@ class TenantMiddleware:
 
         # JWT 토큰 확인
         auth_header = request.headers.get("Authorization")
-        print(f"[TenantMiddleware] {request.method} {request.url.path} | auth_header={auth_header[:30] if auth_header else 'NONE'}")
-
         if not auth_header or not auth_header.startswith("Bearer "):
-            print(f"[TenantMiddleware] 401 - Authorization 헤더 없음")
             response = JSONResponse(
                 status_code=401,
                 content={"detail": "인증이 필요합니다."}
@@ -50,8 +47,7 @@ class TenantMiddleware:
         # JWT 디코딩만 try/except로 감싸기 (앱 내부 오류와 분리)
         try:
             payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        except Exception as e:
-            print(f"[TenantMiddleware] 401 - 토큰 디코딩 실패 | {type(e).__name__}: {e}")
+        except Exception:
             response = JSONResponse(
                 status_code=401,
                 content={"detail": "유효하지 않은 토큰입니다."}
@@ -61,7 +57,6 @@ class TenantMiddleware:
 
         branch_id = payload.get("branch_id")
         if not branch_id:
-            print(f"[TenantMiddleware] 403 - branch_id 없음 | payload={payload}")
             response = JSONResponse(
                 status_code=403,
                 content={"detail": "소속 사업장 정보를 찾을 수 없습니다."}
