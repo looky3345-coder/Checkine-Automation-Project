@@ -74,7 +74,7 @@
               <td class="p-3 md:p-4 flex items-center gap-2 md:gap-3">
                 <div
                   class="size-8 md:size-10 rounded-full bg-zinc-100 dark:bg-zinc-700 border border-zinc-200 dark:border-zinc-600 flex items-center justify-center text-zinc-500 dark:text-zinc-400 font-bold overflow-hidden shrink-0 transition-colors">
-                  <img v-if="user.picture" :src="user.picture" alt="Profile" class="size-full object-cover" referrerpolicy="no-referrer" />
+                  <img v-if="user.picture" :src="resolveProfilePicture(user.picture)" alt="Profile" class="size-full object-cover" referrerpolicy="no-referrer" />
                   <span v-else class="text-xs md:text-base">{{ user.name.charAt(0) }}</span>
                 </div>
                 <div>
@@ -116,6 +116,16 @@ import http from '@/api/axios'
 
 const users = ref([]);
 const isLoading = ref(false);
+
+// 상대경로(/static/...)를 절대경로로 변환 (업로드된 프로필 사진 처리)
+const resolveProfilePicture = (picture) => {
+  if (!picture) return null;
+  if (!picture.startsWith('http')) {
+    const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
+    return `${baseUrl}${picture}`;
+  }
+  return picture;
+};
 
 const workingCount = computed(() => users.value.filter(u => u.status === 'WORKING').length);
 
