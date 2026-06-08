@@ -56,8 +56,8 @@ def get_calendar_data(db: Session, user_id: int, year: str, month: str):
     records = crud_attendance.get_monthly_records(db, user_id, f"{year}-{month}")
     data = [{
         "id": r.id, "date": r.date, "status": r.status, 
-        "check_in_time": r.check_in_time.strftime("%H:%M") if r.check_in_time else None, 
-        "check_out_time": r.check_out_time.strftime("%H:%M") if r.check_out_time else None, 
+        "check_in_time": r.check_in_time.strftime("%H:%M+09:00") if r.check_in_time else None,
+        "check_out_time": r.check_out_time.strftime("%H:%M+09:00") if r.check_out_time else None,
         "check_in_message": r.check_in_message, "check_out_message": r.check_out_message
     } for r in records]
     return {"year": year, "month": month, "total_days": len(records), "records": data}

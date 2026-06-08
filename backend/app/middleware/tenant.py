@@ -1,42 +1,69 @@
-from fastapi import Request, HTTPException
-from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.requests import Request
+from starlette.responses import JSONResponse
 from app.core.tenant import current_branch_id
-from utils.security import jwt, SECRET_KEY, ALGORITHM # (인증에 사용할 설정)
+from utils.security import jwt, SECRET_KEY, ALGORITHM
 
-class TenantMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request: Request, call_next):
-        # 1. OPTIONS 요청은 무조건 통과 (CORS 프리플라이트)
+PUBLIC_PATHS = {
+    "/api/auth/login/local",
+    "/api/auth/signup/invite",
+    "/api/auth/google",
+    "/api/auth/signup/google",
+}
+
+class TenantMiddleware:
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        request = Request(scope, receive)
+
+        # OPTIONS 요청은 무조건 통과 (CORS 프리플라이트)
         if request.method == "OPTIONS":
-            return await call_next(request)
+            await self.app(scope, receive, send)
+            return
 
-        # 2. 인증이 필요 없는 경로 설정
-        public_paths = ["/api/auth/login/local", "/api/auth/signup/invite", "/api/auth/google", "/api/auth/signup/google"]
-        if request.url.path in public_paths:
-            return await call_next(request)
+        # 인증이 필요 없는 경로 통과
+        if request.url.path in PUBLIC_PATHS:
+            await self.app(scope, receive, send)
+            return
 
-        # 3. 그 외 경로는 JWT 토큰 확인 및 branch_id 추출
+        # JWT 토큰 확인
         auth_header = request.headers.get("Authorization")
         if not auth_header or not auth_header.startswith("Bearer "):
-            raise HTTPException(status_code=401, detail="인증이 필요합니다.")
+            response = JSONResponse(
+                status_code=401,
+                content={"detail": "인증이 필요합니다."}
+            )
+            await response(scope, receive, send)
+            return
 
         token = auth_header.split(" ")[1]
         try:
             payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-            branch_id = payload.get("branch_id") # 토큰에서 branch_id 추출
-            
-            if not branch_id:
-                raise HTTPException(status_code=403, detail="소속 사업장 정보를 찾을 수 없습니다.")
+            branch_id = payload.get("branch_id")
 
-            # ContextVar에 설정
+            if not branch_id:
+                response = JSONResponse(
+                    status_code=403,
+                    content={"detail": "소속 사업장 정보를 찾을 수 없습니다."}
+                )
+                await response(scope, receive, send)
+                return
+
             token_context = current_branch_id.set(branch_id)
-            
-            # 4. 중요한 부분: 처리가 끝난 뒤 반드시 결과를 반환해야 함!
-            response = await call_next(request)
-            return response
-            
-        except Exception as e:
-            raise HTTPException(status_code=401, detail="유효하지 않은 토큰입니다.")
-        finally:
-            # ContextVar 초기화
-            if 'token_context' in locals():
+            try:
+                await self.app(scope, receive, send)
+            finally:
                 current_branch_id.reset(token_context)
+
+        except Exception:
+            response = JSONResponse(
+                status_code=401,
+                content={"detail": "유효하지 않은 토큰입니다."}
+            )
+            await response(scope, receive, send)

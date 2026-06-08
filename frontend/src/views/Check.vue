@@ -203,7 +203,7 @@ const showCheckoutModal = ref(false);
 const checkoutMemo = ref("");
 
 // 데이터베이스용 사용자 ID (에러 방어 로직 추가)
-const userId = computed(() => authStore.user_id || localStorage.getItem("user_id"));
+const userId = computed(() => authStore.userId || localStorage.getItem("user_id"));
 const attendanceId = ref(null);
 
 const statusText = computed(() => {
