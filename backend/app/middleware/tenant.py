@@ -27,8 +27,8 @@ class TenantMiddleware:
             await self.app(scope, receive, send)
             return
 
-        # 인증이 필요 없는 경로 통과
-        if request.url.path in PUBLIC_PATHS:
+        # 인증이 필요 없는 경로 통과 (정적 파일 포함)
+        if request.url.path in PUBLIC_PATHS or request.url.path.startswith("/static/"):
             await self.app(scope, receive, send)
             return
 

@@ -210,9 +210,11 @@ const handleUpdateProfile = async () => {
     localStorage.setItem('user_name', updatedName);
 
     if (data.picture) {
-      const cleanUrl = data.picture.split('?')[0];
-      const timestamp = new Date().getTime();
-      const finalUrl = `${cleanUrl}?t=${timestamp}`;
+      const rawUrl = data.picture.split('?')[0];
+      // 상대경로(/static/...)면 백엔드 API 주소를 앞에 붙여 절대경로로 변환
+      const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
+      const absoluteUrl = rawUrl.startsWith('http') ? rawUrl : `${baseUrl}${rawUrl}`;
+      const finalUrl = `${absoluteUrl}?t=${new Date().getTime()}`;
 
       authStore.userPicture = finalUrl;
       localStorage.setItem('user_picture', finalUrl);
