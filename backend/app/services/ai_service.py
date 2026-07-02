@@ -1,33 +1,29 @@
-from google import genai
+from groq import Groq, APIStatusError
 from sqlalchemy.orm import Session
 from datetime import datetime
 from models.attendance import Attendance
 from utils.kst import get_kst_now
-from google.genai.errors import APIError
 from services.slack_service import get_today_deep_work_metrics
 import time
-# 🚨 주의: 실제 서비스 배포 시 API 키는 .env 파일로 숨기는 것을 권장합니다!
-GEMINI_API_KEY = "AIzaSyA8pwd_frX0BpueSfdl34fCMr1jB3_7plE" 
 
-# 💡 모델 객체 생성 방식이 Client 인스턴스 방식으로 변경되었습니다.
-client = genai.Client(api_key=GEMINI_API_KEY)
-MODEL_ID = 'gemini-2.5-flash-lite'
+GROQ_API_KEY = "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"
+client = Groq(api_key=GROQ_API_KEY)
+MODEL_ID = "llama-3.3-70b-versatile"
 
 def generate_with_retry(prompt, max_retries=5):
-    """503 에러 발생 시 최대 max_retries 만큼 재시도하는 래퍼 함수"""
+    """429(rate limit) 에러 발생 시 최대 max_retries 만큼 재시도하는 래퍼 함수"""
     for attempt in range(max_retries):
         try:
-            response = client.models.generate_content(
+            response = client.chat.completions.create(
                 model=MODEL_ID,
-                contents=prompt
+                messages=[{"role": "user", "content": prompt}]
             )
-            return response.text.strip()
-            
-        except APIError as e:
-            if e.code in [503, 429]:
-                # 대기 시간을 2초 -> 4초 -> 8초 -> 16초로 더 길게 줍니다.
-                wait_time = 2 ** (attempt + 1) 
-                print(f"🚨 서버 과부하 감지 (503/429). {wait_time}초 후 재시도 합니다... ({attempt + 1}/{max_retries})")
+            return response.choices[0].message.content.strip()
+
+        except APIStatusError as e:
+            if e.status_code in [429, 503]:
+                wait_time = 2 ** (attempt + 1)
+                print(f"🚨 Groq 과부하 감지 ({e.status_code}). {wait_time}초 후 재시도... ({attempt + 1}/{max_retries})")
                 time.sleep(wait_time)
                 continue
             else:
@@ -35,7 +31,7 @@ def generate_with_retry(prompt, max_retries=5):
         except Exception as e:
             raise e
 
-    raise Exception("Gemini 서버가 현재 너무 혼잡하여 응답할 수 없습니다.")
+    raise Exception("Groq 서버가 현재 너무 혼잡하여 응답할 수 없습니다.")
 
 def analyze_commute_pattern(db: Session, user_id: int, current_time: datetime):
     past_records = db.query(Attendance).filter(
@@ -77,14 +73,9 @@ def analyze_commute_pattern(db: Session, user_id: int, current_time: datetime):
     3. 이모지를 2개 이상 꼭 섞어줘.
     """
     try:
-        # 💡 호출 방식이 client.models.generate_content 로 변경되었습니다.
-        response = client.models.generate_content(
-            model=MODEL_ID,
-            contents=prompt
-        )
-        return response.text.strip()
+        return generate_with_retry(prompt)
     except Exception as e:
-        print(f"GEMINI ERROR: {str(e)}") 
+        print(f"GEMINI ERROR: {str(e)}")
         return "AI 매니저가 잠시 디버깅 중이에요! 🛠️ 곧 위트 있는 분석을 가져올게요."
 
 
@@ -113,14 +104,9 @@ def analyze_work_hours(db: Session, user_id: int, current_work_seconds: int):
     추가 사항 : "만약 총 근무시간이 5시간 이하라면, 반차나 특별한 일정이 있었을 수 있으므로 '몰입도 부족'을 지적하기보다는 가벼운 안부를 묻는 방향으로 작성할 것."
     """
     try:
-        # 💡 여기도 신규 문법 적용
-        response = client.models.generate_content(
-            model=MODEL_ID,
-            contents=prompt
-        )
-        return response.text.strip()
+        return generate_with_retry(prompt)
     except Exception as e:
-        print(f"GEMINI ERROR: {str(e)}") 
+        print(f"GEMINI ERROR: {str(e)}")
         return "AI 매니저가 잠시 디버깅 중이에요! 🛠️ 곧 위트 있는 분석을 가져올게요."
 
 
@@ -150,15 +136,11 @@ def analyze_monthly_stats(total_days, avg_check_in, avg_work_hours, chart_data):
     """
     
     try:
-        response = client.models.generate_content(
-            model=MODEL_ID,
-            contents=prompt
-        )
-        return response.text.strip()
+        return generate_with_retry(prompt)
     except Exception as e:
-        print(f"GEMINI ERROR: {str(e)}") 
+        print(f"GEMINI ERROR: {str(e)}")
         return "AI 매니저가 잠시 디버깅 중이에요! 🛠️ 곧 위트 있는 분석을 가져올게요."
-    
+
 
 def generate_weekly_scrum_report(user_name: str, weekly_records: list):
     """일주일치 메모와 근무 시간을 바탕으로 주간 보고서를 생성합니다."""
