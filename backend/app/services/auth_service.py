@@ -47,6 +47,8 @@ def process_google_login(db: Session, token: str):
             "user_id": user.id,
             "role": user.role,
             "picture": user.picture,
+            "department": user.department,
+            "position": user.position,
             "token": jwt_token
         }
         
@@ -86,12 +88,14 @@ def process_local_login(db: Session, user_data: UserLogin):
         raise HTTPException(status_code=401, detail="비밀번호가 올바르지 않습니다.")
     token = create_access_token(user_id=user.id, branch_id=user.branch_id)
     return {
-        "message": "로그인 성공", 
-        "user_id": user.id, 
-        "user_name": user.name, 
-        "email": user.email, 
-        "role": user.role, 
+        "message": "로그인 성공",
+        "user_id": user.id,
+        "user_name": user.name,
+        "email": user.email,
+        "role": user.role,
         "picture": user.picture,
+        "department": user.department,
+        "position": user.position,
         "token": token
     }
 
@@ -153,5 +157,7 @@ def process_google_signup(db: Session, user_data: UserGoogleSignup):
         "email": saved_user.email,
         "user_id": saved_user.id,
         "role": saved_user.role,
-        "picture": saved_user.picture
+        "picture": saved_user.picture,
+        "department": saved_user.department,
+        "position": saved_user.position,
     }

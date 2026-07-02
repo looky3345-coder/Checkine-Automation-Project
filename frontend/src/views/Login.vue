@@ -221,7 +221,9 @@ const handleSubmit = async () => {
         picture: finalPicture,
         email: data.email,
         provider: 'LOCAL',
-        token: data.token || null
+        token: data.token || null,
+        department: data.department || null,
+        position: data.position || null,
       };
 
       formData.name = data.user_name;
@@ -251,8 +253,10 @@ const handleSubmit = async () => {
         userName: data.user_name,
         role: data.role || "USER",
         picture: data.picture || formData.tempUserData.picture,
-        email: data.email || formData.tempUserData.email, // 👈 확실하게 메일 주입
-        provider: 'GOOGLE'
+        email: data.email || formData.tempUserData.email,
+        provider: 'GOOGLE',
+        department: data.department || null,
+        position: data.position || null,
       };
 
       if (formData.tempUserData.userId) {
@@ -311,7 +315,9 @@ const handleGoogleLogin = async () => {
       picture: finalPicture,
       email: data.email,
       provider: 'GOOGLE',
-      token: data.token || null
+      token: data.token || null,
+      department: data.department || null,
+      position: data.position || null,
     };
     formData.name = data.user_name;
 
