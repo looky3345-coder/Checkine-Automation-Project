@@ -68,9 +68,24 @@ def get_branch_members(db: Session):
             "role": u.role,
             "picture": u.picture,
             "auth_provider": u.auth_provider,
+            "department": u.department or "미지정",
+            "position": u.position or "사원",
         }
         for u in users
     ]
+
+
+def update_member(db: Session, user_id: int, body, admin_id: int):
+    if body.role not in ["USER", "ADMIN"]:
+        raise HTTPException(status_code=400, detail="유효하지 않은 권한입니다. (USER 또는 ADMIN)")
+    user = crud_user.get_user_by_id(db, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="사용자를 찾을 수 없습니다.")
+    user.role = body.role
+    user.department = body.department
+    user.position = body.position
+    db.commit()
+    return {"id": user.id, "name": user.name, "role": user.role, "department": user.department, "position": user.position}
 
 
 def update_member_role(db: Session, user_id: int, new_role: str, admin_id: int):

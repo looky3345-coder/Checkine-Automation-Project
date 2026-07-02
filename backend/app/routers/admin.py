@@ -27,6 +27,11 @@ def require_admin(db: Session = Depends(get_db), user_id: int = Depends(_get_cur
 class RoleUpdate(BaseModel):
     role: str
 
+class MemberUpdate(BaseModel):
+    role: str
+    department: str
+    position: str
+
 
 @router.get("/users/today")
 def get_all_users_today(db: Session = Depends(get_db)):
@@ -52,6 +57,10 @@ def get_branch_members(db: Session = Depends(get_db), _=Depends(require_admin)):
 def update_member_role(user_id: int, body: RoleUpdate, db: Session = Depends(get_db), current_admin=Depends(require_admin)):
     return admin_service.update_member_role(db, user_id, body.role, current_admin.id)
 
+
+@router.patch("/branch/members/{user_id}")
+def update_member(user_id: int, body: MemberUpdate, db: Session = Depends(get_db), current_admin=Depends(require_admin)):
+    return admin_service.update_member(db, user_id, body, current_admin.id)
 
 @router.delete("/branch/members/{user_id}")
 def remove_member(user_id: int, db: Session = Depends(get_db), current_admin=Depends(require_admin)):

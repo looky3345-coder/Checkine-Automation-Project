@@ -55,6 +55,7 @@
             <thead>
               <tr class="bg-zinc-50 dark:bg-zinc-900/50 border-b border-zinc-200 dark:border-zinc-700">
                 <th class="p-3 md:p-4 text-[10px] md:text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">직원 정보</th>
+                <th class="p-3 md:p-4 text-[10px] md:text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">부서 / 직급</th>
                 <th class="p-3 md:p-4 text-[10px] md:text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">가입 방식</th>
                 <th class="p-3 md:p-4 text-[10px] md:text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">권한</th>
                 <th class="p-3 md:p-4 text-[10px] md:text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">관리</th>
@@ -76,6 +77,10 @@
                   </div>
                 </td>
                 <td class="p-3 md:p-4">
+                  <p class="text-xs font-medium text-zinc-700 dark:text-zinc-300">{{ member.department }}</p>
+                  <p class="text-[11px] text-zinc-400 dark:text-zinc-500">{{ member.position }}</p>
+                </td>
+                <td class="p-3 md:p-4">
                   <span class="text-xs font-medium px-2 py-1 rounded-full"
                     :class="member.auth_provider === 'GOOGLE'
                       ? 'bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400'
@@ -93,6 +98,11 @@
                 </td>
                 <td class="p-3 md:p-4">
                   <div class="flex items-center gap-2">
+                    <button
+                      @click="openEditModal(member)"
+                      class="text-xs px-3 py-1.5 rounded-lg font-bold border transition-colors bg-zinc-50 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-600 hover:bg-zinc-100 dark:hover:bg-zinc-600">
+                      편집
+                    </button>
                     <button
                       @click="confirmRoleChange(member)"
                       :disabled="member.id === currentUserId"
@@ -119,6 +129,51 @@
         </div>
       </div>
     </template>
+
+    <!-- 직원 편집 모달 -->
+    <div v-if="editTarget" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+      <div class="bg-white dark:bg-zinc-900 rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="p-2.5 bg-blue-50 dark:bg-blue-900/20 rounded-full">
+            <ShieldCheck class="size-5 text-blue-500" />
+          </div>
+          <h3 class="text-base font-bold text-zinc-800 dark:text-zinc-100">직원 정보 편집</h3>
+        </div>
+        <p class="text-sm font-medium text-zinc-600 dark:text-zinc-400">{{ editTarget.name }} · {{ editTarget.email }}</p>
+
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-zinc-500 dark:text-zinc-400 mb-1">권한</label>
+            <select v-model="editForm.role"
+              class="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="USER">일반 직원</option>
+              <option value="ADMIN">관리자</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-500 dark:text-zinc-400 mb-1">부서</label>
+            <input v-model="editForm.department" type="text" placeholder="예: 개발팀"
+              class="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-500 dark:text-zinc-400 mb-1">직급</label>
+            <input v-model="editForm.position" type="text" placeholder="예: 시니어 엔지니어"
+              class="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div class="flex gap-3 pt-2">
+          <button @click="editTarget = null"
+            class="flex-1 py-2.5 text-sm font-bold rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors">
+            취소
+          </button>
+          <button @click="handleEdit" :disabled="isProcessing"
+            class="flex-1 py-2.5 text-sm font-bold rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-colors disabled:opacity-50">
+            {{ isProcessing ? '저장 중...' : '저장' }}
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- 초대 코드 재발급 확인 모달 -->
     <div v-if="showRegenModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
@@ -228,6 +283,8 @@ const members = ref([]);
 const showRegenModal = ref(false);
 const roleTarget = ref(null);
 const removeTarget = ref(null);
+const editTarget = ref(null);
+const editForm = ref({ role: 'USER', department: '', position: '' });
 
 const toast = ref({ show: false, message: '', type: 'success' });
 
@@ -284,6 +341,30 @@ const handleRegenerate = async () => {
     showToast('재발급에 실패했습니다.', 'error');
   } finally {
     isRegenerating.value = false;
+  }
+};
+
+const openEditModal = (member) => {
+  editTarget.value = { ...member };
+  editForm.value = { role: member.role, department: member.department, position: member.position };
+};
+
+const handleEdit = async () => {
+  isProcessing.value = true;
+  try {
+    const res = await http.patch(`/api/admin/branch/members/${editTarget.value.id}`, editForm.value);
+    const target = members.value.find(m => m.id === editTarget.value.id);
+    if (target) {
+      target.role = res.data.role;
+      target.department = res.data.department;
+      target.position = res.data.position;
+    }
+    showToast(`${editTarget.value.name} 님의 정보가 수정되었습니다.`);
+    editTarget.value = null;
+  } catch {
+    showToast('수정에 실패했습니다.', 'error');
+  } finally {
+    isProcessing.value = false;
   }
 };
 
