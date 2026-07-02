@@ -68,8 +68,8 @@ def get_branch_members(db: Session):
             "role": u.role,
             "picture": u.picture,
             "auth_provider": u.auth_provider,
-            "department": u.department or "미지정",
-            "position": u.position or "사원",
+            "department": u.department,
+            "position": u.position,
         }
         for u in users
     ]

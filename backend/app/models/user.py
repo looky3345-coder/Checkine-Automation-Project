@@ -13,8 +13,8 @@ class User(Base, HasBranchColumn):
     # 로컬과 구글을 분리하기 위한 추가 해시 컬럼
     hashed_password = Column(String(255), nullable=True)
     auth_provider = Column(String(20), default="LOCAL") # 'LOCAL' 또는 'GOOGLE'
-    department = Column(String(50), nullable=True, default="미지정")
-    position = Column(String(50), nullable=True, default="사원")
+    department = Column(String(50), nullable=True, default=None)
+    position = Column(String(50), nullable=True, default=None)
     __table_args__ = (
         UniqueConstraint("id", "branch_id", name="uix_user_id_branch"),
     )

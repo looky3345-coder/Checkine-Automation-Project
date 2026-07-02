@@ -77,8 +77,8 @@
                   </div>
                 </td>
                 <td class="p-3 md:p-4">
-                  <p class="text-xs font-medium text-zinc-700 dark:text-zinc-300">{{ member.department }}</p>
-                  <p class="text-[11px] text-zinc-400 dark:text-zinc-500">{{ member.position }}</p>
+                  <p class="text-xs font-medium text-zinc-700 dark:text-zinc-300">{{ member.department || '미지정' }}</p>
+                  <p class="text-[11px] text-zinc-400 dark:text-zinc-500">{{ member.position || '사원' }}</p>
                 </td>
                 <td class="p-3 md:p-4">
                   <span class="text-xs font-medium px-2 py-1 rounded-full"
