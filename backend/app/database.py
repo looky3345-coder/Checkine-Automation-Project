@@ -11,7 +11,11 @@ my_password = os.getenv("DB_PASSWORD", "Altmxpfl12")
 safe_password = urllib.parse.quote_plus(my_password)
 SQLALCHEMY_DATABASE_URL = f"mysql+pymysql://root:{safe_password}@db:3306/check_system"
 
-engine = create_engine(SQLALCHEMY_DATABASE_URL)
+engine = create_engine(
+    SQLALCHEMY_DATABASE_URL,
+    pool_pre_ping=True,   # 사용 전 연결 상태 확인 → stale connection 자동 재연결
+    pool_recycle=1800,    # 30분마다 연결 갱신 (MySQL wait_timeout 기본값 대비)
+)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 # 💡 핵심: 모든 ORM 쿼리에 branch_id 필터 자동 주입
