@@ -39,8 +39,8 @@
             Navigation
           </p>
           <nav class="space-y-1">
-            <button v-for="item in navItems" :key="item.title" 
-              @click="$emit('update:activeItem', item.title); $emit('close')" 
+            <button v-for="item in navItems" :key="item.title"
+              @click="$emit('update:activeItem', item.title); $emit('close')"
               :class="[
                 'w-full flex items-center gap-3 px-3 py-2 rounded-md transition-colors group',
                 activeItem === item.title
@@ -48,7 +48,11 @@
                   : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-white'
               ]">
               <component :is="item.icon" class="size-[18px] shrink-0" />
-              <span v-if="isOpen" class="text-[14px]">{{ item.title }}</span>
+              <span v-if="isOpen" class="text-[14px] flex-1 text-left">{{ item.title }}</span>
+              <span v-if="isOpen && item.adminOnly"
+                class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-400 shrink-0">
+                ADMIN
+              </span>
             </button>
           </nav>
         </div>

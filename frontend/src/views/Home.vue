@@ -176,6 +176,39 @@
           </div>
         </div>
 
+        <!-- 사업장 관리 (ADMIN 전용) -->
+        <div v-else-if="activeItem === '사업장 관리'" class="h-full">
+          <div v-if="!authStore.isLoggedIn"
+            class="flex flex-col items-center justify-center h-full text-zinc-500 gap-4 md:gap-5 min-h-[60vh] animate-fade-in-up p-4">
+            <div class="bg-zinc-50 p-4 md:p-5 rounded-full border border-zinc-100 shadow-sm">
+              <Building2 class="size-10 md:size-12 text-zinc-400" />
+            </div>
+            <div class="text-center space-y-1">
+              <h3 class="text-lg md:text-xl font-bold text-zinc-800">로그인이 필요합니다</h3>
+              <p class="text-sm md:text-[0.95rem] text-zinc-500">사업장 관리 메뉴를 사용하시려면 먼저 로그인해주세요.</p>
+            </div>
+            <button @click="activeItem = 'Login'"
+              class="mt-2 mx-auto px-6 py-2.5 md:px-8 md:py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-sm text-sm md:text-base">
+              로그인하러 가기
+            </button>
+          </div>
+          <div v-else-if="!authStore.isAdmin"
+            class="flex flex-col items-center justify-center h-full text-zinc-500 gap-4 md:gap-5 min-h-[60vh] animate-fade-in-up p-4">
+            <div class="bg-red-50 p-4 md:p-5 rounded-full border border-red-100 shadow-sm">
+              <ShieldAlert class="size-10 md:size-12 text-red-500" />
+            </div>
+            <div class="text-center space-y-1">
+              <h3 class="text-lg md:text-xl font-bold text-zinc-800">접근 권한이 없습니다</h3>
+              <p class="text-sm md:text-[0.95rem] text-zinc-500">이 메뉴는 관리자 전용입니다.</p>
+            </div>
+            <button @click="activeItem = '근태 시스템'"
+              class="mt-2 mx-auto px-6 py-2.5 md:px-8 md:py-3 bg-zinc-800 hover:bg-zinc-900 text-white rounded-xl font-bold transition-all shadow-sm text-sm md:text-base">
+              홈으로 돌아가기
+            </button>
+          </div>
+          <BranchView v-else />
+        </div>
+
         <div v-else class="flex flex-col items-center justify-center h-full text-zinc-400">
           <p>이 메뉴는 아직 준비 중입니다.</p>
         </div>
@@ -186,7 +219,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from "vue";
+import { ref, computed, watch, onMounted } from "vue";
 import { useAuthStore } from '@/stores/auth';
 import LoginView from './Login.vue';
 import Sidebar from "./components/layout/Sidebar.vue";
@@ -196,8 +229,9 @@ import CalendarView from "./Calendar.vue";
 import AnalyticsView from "./Analytics.vue";
 import ProfileView from "./Profile.vue";
 import SettingsView from "./Settings.vue";
-import UsersView from "./Users.vue"; 
-import { Home, BarChart3, FileText, Users, Clock, Calendar as CalendarIcon, Bell, Settings, User as UserIcon, ShieldAlert } from "lucide-vue-next";
+import UsersView from "./Users.vue";
+import BranchView from "./Branch.vue";
+import { Home, BarChart3, FileText, Users, Clock, Calendar as CalendarIcon, Bell, Settings, User as UserIcon, ShieldAlert, Building2 } from "lucide-vue-next";
 
 const authStore = useAuthStore();
 const isSidebarOpen = ref(true);
@@ -215,14 +249,19 @@ watch(() => authStore.isLoggedIn, (newValue) => {
   }
 });
 
-const navigationItems = [
-  { title: "메인 페이지", icon: Home },
-  { title: "근태 시스템", icon: Clock },
-  { title: "캘린더", icon: CalendarIcon },
-  { title: "근태 통계", icon: BarChart3 },
-  { title: "회원 관리자", icon: Users },
-  { title: "임시 문서", icon: FileText },
-];
+const navigationItems = computed(() => {
+  const items = [
+    { title: "메인 페이지", icon: Home },
+    { title: "근태 시스템", icon: Clock },
+    { title: "캘린더", icon: CalendarIcon },
+    { title: "근태 통계", icon: BarChart3 },
+    { title: "회원 관리자", icon: Users },
+  ];
+  if (authStore.isAdmin) {
+    items.push({ title: "사업장 관리", icon: Building2, adminOnly: true });
+  }
+  return items;
+});
 
 const settingsItems = [
   { title: "알림", icon: Bell },

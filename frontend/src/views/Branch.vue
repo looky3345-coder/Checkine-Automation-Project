@@ -1,0 +1,337 @@
+<template>
+  <div class="max-w-5xl mx-auto space-y-6 animate-fade-in-up">
+
+    <!-- 헤더 -->
+    <div>
+      <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100">사업장 관리</h1>
+      <p class="text-xs md:text-sm text-zinc-500 dark:text-zinc-400 mt-1">사업장 정보 및 소속 직원을 관리합니다.</p>
+    </div>
+
+    <!-- 로딩 -->
+    <div v-if="isLoading" class="flex items-center justify-center py-20">
+      <div class="size-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+    </div>
+
+    <template v-else>
+      <!-- 사업장 정보 카드 -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+        <div v-for="stat in stats" :key="stat.label"
+          class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 p-4 md:p-5 rounded-xl shadow-sm">
+          <p class="text-[10px] md:text-[11px] font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider mb-1">{{ stat.label }}</p>
+          <p class="text-sm md:text-base font-bold text-zinc-800 dark:text-zinc-100 truncate">{{ stat.value }}</p>
+        </div>
+      </div>
+
+      <!-- 초대 코드 섹션 -->
+      <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl shadow-sm p-5 md:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-sm font-bold text-zinc-700 dark:text-zinc-300 mb-1">초대 코드</h2>
+            <p class="text-xs text-zinc-400 dark:text-zinc-500">이 코드를 공유하면 새 직원이 사업장에 가입할 수 있습니다.</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="font-mono text-lg font-black text-blue-600 dark:text-blue-400 tracking-widest bg-blue-50 dark:bg-blue-900/30 px-4 py-2 rounded-lg border border-blue-200 dark:border-blue-800/50">
+              {{ branchInfo.invite_code }}
+            </span>
+            <button @click="copyInviteCode"
+              class="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-700 hover:bg-zinc-200 dark:hover:bg-zinc-600 transition-colors text-zinc-500 dark:text-zinc-400" title="복사">
+              <Copy class="size-4" />
+            </button>
+            <button @click="showRegenModal = true"
+              class="px-4 py-2 text-xs font-bold bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/50 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors">
+              재발급
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 직원 목록 -->
+      <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl shadow-sm overflow-hidden">
+        <div class="p-4 md:p-5 border-b border-zinc-200 dark:border-zinc-700 flex items-center justify-between">
+          <h2 class="text-sm font-bold text-zinc-700 dark:text-zinc-300">소속 직원 ({{ members.length }}명)</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left whitespace-nowrap">
+            <thead>
+              <tr class="bg-zinc-50 dark:bg-zinc-900/50 border-b border-zinc-200 dark:border-zinc-700">
+                <th class="p-3 md:p-4 text-[10px] md:text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">직원 정보</th>
+                <th class="p-3 md:p-4 text-[10px] md:text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">가입 방식</th>
+                <th class="p-3 md:p-4 text-[10px] md:text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">권한</th>
+                <th class="p-3 md:p-4 text-[10px] md:text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">관리</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-zinc-100 dark:divide-zinc-700/50">
+              <tr v-for="member in members" :key="member.id"
+                class="bg-white dark:bg-zinc-800 hover:bg-zinc-50/50 dark:hover:bg-zinc-700/30 transition-colors">
+                <td class="p-3 md:p-4">
+                  <div class="flex items-center gap-3">
+                    <div class="size-9 rounded-full bg-zinc-100 dark:bg-zinc-700 border border-zinc-200 dark:border-zinc-600 flex items-center justify-center overflow-hidden shrink-0">
+                      <img v-if="member.picture" :src="resolveProfilePicture(member.picture)" class="size-full object-cover" referrerpolicy="no-referrer" />
+                      <span v-else class="text-xs font-bold text-zinc-500">{{ member.name.charAt(0) }}</span>
+                    </div>
+                    <div>
+                      <p class="text-sm font-bold text-zinc-800 dark:text-zinc-100">{{ member.name }}</p>
+                      <p class="text-xs text-zinc-400 dark:text-zinc-500">{{ member.email }}</p>
+                    </div>
+                  </div>
+                </td>
+                <td class="p-3 md:p-4">
+                  <span class="text-xs font-medium px-2 py-1 rounded-full"
+                    :class="member.auth_provider === 'GOOGLE'
+                      ? 'bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400'
+                      : 'bg-zinc-100 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-400'">
+                    {{ member.auth_provider === 'GOOGLE' ? 'Google' : '로컬' }}
+                  </span>
+                </td>
+                <td class="p-3 md:p-4">
+                  <span class="text-xs font-bold px-2 py-1 rounded-full border"
+                    :class="member.role === 'ADMIN'
+                      ? 'bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 border-purple-200 dark:border-purple-800/50'
+                      : 'bg-zinc-100 dark:bg-zinc-700/50 text-zinc-500 dark:text-zinc-400 border-zinc-200 dark:border-zinc-600'">
+                    {{ member.role === 'ADMIN' ? '관리자' : '일반 직원' }}
+                  </span>
+                </td>
+                <td class="p-3 md:p-4">
+                  <div class="flex items-center gap-2">
+                    <button
+                      @click="confirmRoleChange(member)"
+                      :disabled="member.id === currentUserId"
+                      class="text-xs px-3 py-1.5 rounded-lg font-bold border transition-colors"
+                      :class="member.id === currentUserId
+                        ? 'opacity-40 cursor-not-allowed bg-zinc-100 dark:bg-zinc-700 text-zinc-400 border-zinc-200 dark:border-zinc-600'
+                        : 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800/50 hover:bg-blue-100 dark:hover:bg-blue-900/40'">
+                      {{ member.role === 'ADMIN' ? '일반으로' : '관리자로' }}
+                    </button>
+                    <button
+                      @click="confirmRemove(member)"
+                      :disabled="member.id === currentUserId"
+                      class="text-xs px-3 py-1.5 rounded-lg font-bold border transition-colors"
+                      :class="member.id === currentUserId
+                        ? 'opacity-40 cursor-not-allowed bg-zinc-100 dark:bg-zinc-700 text-zinc-400 border-zinc-200 dark:border-zinc-600'
+                        : 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800/50 hover:bg-red-100 dark:hover:bg-red-900/40'">
+                      강퇴
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </template>
+
+    <!-- 초대 코드 재발급 확인 모달 -->
+    <div v-if="showRegenModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+      <div class="bg-white dark:bg-zinc-900 rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="p-2.5 bg-red-50 dark:bg-red-900/20 rounded-full">
+            <AlertTriangle class="size-5 text-red-500" />
+          </div>
+          <h3 class="text-base font-bold text-zinc-800 dark:text-zinc-100">초대 코드 재발급</h3>
+        </div>
+        <p class="text-sm text-zinc-500 dark:text-zinc-400">기존 코드는 즉시 무효화됩니다. 새 코드로 교체하시겠습니까?</p>
+        <div class="flex gap-3 pt-2">
+          <button @click="showRegenModal = false"
+            class="flex-1 py-2.5 text-sm font-bold rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors">
+            취소
+          </button>
+          <button @click="handleRegenerate" :disabled="isRegenerating"
+            class="flex-1 py-2.5 text-sm font-bold rounded-xl bg-red-600 hover:bg-red-700 text-white transition-colors disabled:opacity-50">
+            {{ isRegenerating ? '처리 중...' : '재발급' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 권한 변경 확인 모달 -->
+    <div v-if="roleTarget" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+      <div class="bg-white dark:bg-zinc-900 rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="p-2.5 bg-blue-50 dark:bg-blue-900/20 rounded-full">
+            <ShieldCheck class="size-5 text-blue-500" />
+          </div>
+          <h3 class="text-base font-bold text-zinc-800 dark:text-zinc-100">권한 변경</h3>
+        </div>
+        <p class="text-sm text-zinc-500 dark:text-zinc-400">
+          <span class="font-bold text-zinc-700 dark:text-zinc-300">{{ roleTarget?.name }}</span> 님의 권한을
+          <span class="font-bold" :class="roleTarget?.role === 'ADMIN' ? 'text-zinc-600' : 'text-purple-600'">
+            {{ roleTarget?.role === 'ADMIN' ? '일반 직원' : '관리자' }}
+          </span>으로 변경하시겠습니까?
+        </p>
+        <div class="flex gap-3 pt-2">
+          <button @click="roleTarget = null"
+            class="flex-1 py-2.5 text-sm font-bold rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors">
+            취소
+          </button>
+          <button @click="handleRoleChange" :disabled="isProcessing"
+            class="flex-1 py-2.5 text-sm font-bold rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-colors disabled:opacity-50">
+            {{ isProcessing ? '처리 중...' : '변경' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 강퇴 확인 모달 -->
+    <div v-if="removeTarget" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+      <div class="bg-white dark:bg-zinc-900 rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="p-2.5 bg-red-50 dark:bg-red-900/20 rounded-full">
+            <AlertTriangle class="size-5 text-red-500" />
+          </div>
+          <h3 class="text-base font-bold text-zinc-800 dark:text-zinc-100">직원 강퇴</h3>
+        </div>
+        <p class="text-sm text-zinc-500 dark:text-zinc-400">
+          <span class="font-bold text-zinc-700 dark:text-zinc-300">{{ removeTarget?.name }}</span> 님을 사업장에서 제거합니다. 이 작업은 되돌릴 수 없습니다.
+        </p>
+        <div class="flex gap-3 pt-2">
+          <button @click="removeTarget = null"
+            class="flex-1 py-2.5 text-sm font-bold rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors">
+            취소
+          </button>
+          <button @click="handleRemove" :disabled="isProcessing"
+            class="flex-1 py-2.5 text-sm font-bold rounded-xl bg-red-600 hover:bg-red-700 text-white transition-colors disabled:opacity-50">
+            {{ isProcessing ? '처리 중...' : '강퇴' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 토스트 알림 -->
+    <Transition name="toast">
+      <div v-if="toast.show"
+        class="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-bold text-white flex items-center gap-2"
+        :class="toast.type === 'success' ? 'bg-emerald-600' : 'bg-red-600'">
+        <CheckCircle v-if="toast.type === 'success'" class="size-4" />
+        <AlertTriangle v-else class="size-4" />
+        {{ toast.message }}
+      </div>
+    </Transition>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, onMounted } from 'vue';
+import { Copy, AlertTriangle, ShieldCheck, CheckCircle } from 'lucide-vue-next';
+import http from '@/api/axios';
+import { useAuthStore } from '@/stores/auth';
+
+const authStore = useAuthStore();
+const currentUserId = computed(() => parseInt(authStore.userId));
+
+const isLoading = ref(true);
+const isRegenerating = ref(false);
+const isProcessing = ref(false);
+
+const branchInfo = ref({});
+const members = ref([]);
+
+const showRegenModal = ref(false);
+const roleTarget = ref(null);
+const removeTarget = ref(null);
+
+const toast = ref({ show: false, message: '', type: 'success' });
+
+const stats = computed(() => [
+  { label: '사업장명', value: branchInfo.value.name || '-' },
+  { label: '사업장 ID', value: branchInfo.value.id?.slice(0, 8) + '...' || '-' },
+  { label: '전체 직원', value: `${branchInfo.value.member_count ?? '-'}명` },
+  { label: '개설일', value: branchInfo.value.created_at || '-' },
+]);
+
+const resolveProfilePicture = (picture) => {
+  if (!picture) return null;
+  if (!picture.startsWith('http')) {
+    const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
+    return `${baseUrl}${picture}`;
+  }
+  return picture;
+};
+
+const showToast = (message, type = 'success') => {
+  toast.value = { show: true, message, type };
+  setTimeout(() => { toast.value.show = false; }, 3000);
+};
+
+const fetchData = async () => {
+  isLoading.value = true;
+  try {
+    const [branchRes, membersRes] = await Promise.all([
+      http.get('/api/admin/branch'),
+      http.get('/api/admin/branch/members'),
+    ]);
+    branchInfo.value = branchRes.data;
+    members.value = membersRes.data;
+  } catch (e) {
+    showToast('데이터를 불러오는데 실패했습니다.', 'error');
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+const copyInviteCode = async () => {
+  await navigator.clipboard.writeText(branchInfo.value.invite_code);
+  showToast('초대 코드가 복사되었습니다.');
+};
+
+const handleRegenerate = async () => {
+  isRegenerating.value = true;
+  try {
+    const res = await http.post('/api/admin/branch/invite-code/regenerate');
+    branchInfo.value.invite_code = res.data.invite_code;
+    showRegenModal.value = false;
+    showToast('초대 코드가 재발급되었습니다.');
+  } catch {
+    showToast('재발급에 실패했습니다.', 'error');
+  } finally {
+    isRegenerating.value = false;
+  }
+};
+
+const confirmRoleChange = (member) => { roleTarget.value = { ...member }; };
+const confirmRemove = (member) => { removeTarget.value = { ...member }; };
+
+const handleRoleChange = async () => {
+  isProcessing.value = true;
+  const newRole = roleTarget.value.role === 'ADMIN' ? 'USER' : 'ADMIN';
+  try {
+    await http.patch(`/api/admin/branch/members/${roleTarget.value.id}/role`, { role: newRole });
+    const target = members.value.find(m => m.id === roleTarget.value.id);
+    if (target) target.role = newRole;
+    showToast(`${roleTarget.value.name} 님의 권한이 변경되었습니다.`);
+    roleTarget.value = null;
+  } catch {
+    showToast('권한 변경에 실패했습니다.', 'error');
+  } finally {
+    isProcessing.value = false;
+  }
+};
+
+const handleRemove = async () => {
+  isProcessing.value = true;
+  try {
+    await http.delete(`/api/admin/branch/members/${removeTarget.value.id}`);
+    members.value = members.value.filter(m => m.id !== removeTarget.value.id);
+    branchInfo.value.member_count = (branchInfo.value.member_count || 1) - 1;
+    showToast(`${removeTarget.value.name} 님이 제거되었습니다.`);
+    removeTarget.value = null;
+  } catch {
+    showToast('강퇴 처리에 실패했습니다.', 'error');
+  } finally {
+    isProcessing.value = false;
+  }
+};
+
+onMounted(fetchData);
+</script>
+
+<style scoped>
+.animate-fade-in-up {
+  animation: fadeInUp 0.5s ease-out forwards;
+}
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.toast-enter-active, .toast-leave-active { transition: all 0.3s ease; }
+.toast-enter-from, .toast-leave-to { opacity: 0; transform: translateY(10px); }
+</style>

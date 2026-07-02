@@ -1,9 +1,12 @@
 # app/services/admin_service.py
+from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from utils.kst import get_kst_now
 from crud import crud_user, crud_attendance
 import uuid
 from models.branch import Branch
+from models.user import User
+from app.core.tenant import current_branch_id
 
 def get_today_users_status(db: Session):
     today_str = get_kst_now().strftime("%Y-%m-%d")
@@ -28,6 +31,69 @@ def get_today_users_status(db: Session):
         })
         
     return result
+
+def get_branch_info(db: Session):
+    bid = current_branch_id.get()
+    branch = db.query(Branch).filter(Branch.id == bid).first()
+    if not branch:
+        raise HTTPException(status_code=404, detail="사업장을 찾을 수 없습니다.")
+    member_count = db.query(User).count()  # branch_id 자동 필터 적용
+    return {
+        "id": branch.id,
+        "name": branch.name,
+        "invite_code": branch.invite_code,
+        "created_at": branch.created_at.strftime("%Y-%m-%d") if branch.created_at else None,
+        "member_count": member_count,
+    }
+
+
+def regenerate_invite_code(db: Session):
+    bid = current_branch_id.get()
+    branch = db.query(Branch).filter(Branch.id == bid).first()
+    if not branch:
+        raise HTTPException(status_code=404, detail="사업장을 찾을 수 없습니다.")
+    branch.invite_code = f"CODE_{uuid.uuid4().hex[:6].upper()}"
+    db.commit()
+    db.refresh(branch)
+    return {"invite_code": branch.invite_code}
+
+
+def get_branch_members(db: Session):
+    users = db.query(User).all()  # branch_id 자동 필터 적용
+    return [
+        {
+            "id": u.id,
+            "name": u.name,
+            "email": u.email,
+            "role": u.role,
+            "picture": u.picture,
+            "auth_provider": u.auth_provider,
+        }
+        for u in users
+    ]
+
+
+def update_member_role(db: Session, user_id: int, new_role: str, admin_id: int):
+    if new_role not in ["USER", "ADMIN"]:
+        raise HTTPException(status_code=400, detail="유효하지 않은 권한입니다. (USER 또는 ADMIN)")
+    user = crud_user.get_user_by_id(db, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="사용자를 찾을 수 없습니다.")
+    user.role = new_role
+    db.commit()
+    return {"id": user.id, "name": user.name, "role": user.role}
+
+
+def remove_member(db: Session, user_id: int, admin_id: int):
+    if user_id == admin_id:
+        raise HTTPException(status_code=400, detail="자기 자신은 강퇴할 수 없습니다.")
+    user = crud_user.get_user_by_id(db, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="사용자를 찾을 수 없습니다.")
+    db.delete(user)
+    db.commit()
+    return {"message": f"{user.name} 님이 사업장에서 제거되었습니다."}
+
 
 def create_new_branch(db: Session, branch_name: str):
     # 1. 초대 코드 자동 생성 (UUID 앞 8자리 또는 랜덤 문자열 사용)
