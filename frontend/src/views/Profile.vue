@@ -142,8 +142,20 @@ const formData = reactive({
   name: ''
 });
 
-onMounted(() => {
+onMounted(async () => {
   formData.name = authStore.userName;
+  try {
+    const res = await http.get('/api/user/me');
+    const data = res.data;
+    authStore.userDept = data.department || '미지정 부서';
+    authStore.userPosition = data.position || '사원';
+    authStore.userRole = data.role;
+    localStorage.setItem('user_dept', authStore.userDept);
+    localStorage.setItem('user_position', authStore.userPosition);
+    localStorage.setItem('user_role', authStore.userRole);
+  } catch (e) {
+    // 조회 실패 시 기존 캐시 값 유지
+  }
 });
 
 const triggerFileInput = () => {
