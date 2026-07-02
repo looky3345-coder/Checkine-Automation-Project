@@ -6,7 +6,8 @@ from utils.kst import get_kst_now
 from services.slack_service import get_today_deep_work_metrics
 import time
 
-GROQ_API_KEY = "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"
+import os
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 client = Groq(api_key=GROQ_API_KEY)
 MODEL_ID = "llama-3.3-70b-versatile"
 

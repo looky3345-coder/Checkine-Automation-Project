@@ -7,7 +7,7 @@ from app.core.tenant import current_branch_id
 from app.models.base import HasBranchColumn, Base
 
 # 보안: 비밀번호는 환경변수로 관리하세요!
-my_password = os.getenv("DB_PASSWORD", "Altmxpfl12") 
+my_password = os.getenv("DB_PASSWORD")
 safe_password = urllib.parse.quote_plus(my_password)
 SQLALCHEMY_DATABASE_URL = f"mysql+pymysql://root:{safe_password}@db:3306/check_system"
 
