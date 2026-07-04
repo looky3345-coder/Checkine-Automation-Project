@@ -1,7 +1,7 @@
 from starlette.types import ASGIApp, Receive, Scope, Send
 from starlette.requests import Request
 from starlette.responses import JSONResponse
-from app.core.tenant import current_branch_id
+from core.tenant import current_branch_id
 from utils.security import jwt, SECRET_KEY, ALGORITHM
 
 PUBLIC_PATHS = {

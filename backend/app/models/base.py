@@ -1,6 +1,6 @@
 from sqlalchemy import Column, String, event
 from sqlalchemy.orm import declarative_base, declared_attr
-from app.core.tenant import current_branch_id
+from core.tenant import current_branch_id
 
 Base = declarative_base()
 

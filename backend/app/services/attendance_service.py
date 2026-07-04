@@ -6,7 +6,7 @@ from utils.geo import haversine_distance
 from models.attendance import Attendance
 from models.monthly_report import MonthlyReport
 from models.branch import Branch
-from app.core.tenant import current_branch_id
+from core.tenant import current_branch_id
 from crud import crud_attendance
 from services.ai_service import (
     analyze_commute_pattern,

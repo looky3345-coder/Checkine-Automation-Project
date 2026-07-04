@@ -3,7 +3,7 @@ import urllib.parse
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker, declarative_base, Session, with_loader_criteria
 # 새로 만든 contextvar 파일을 임포트
-from app.core.tenant import current_branch_id
+from core.tenant import current_branch_id
 from app.models.base import HasBranchColumn, Base
 
 # 보안: 비밀번호는 환경변수로 관리하세요!

@@ -6,7 +6,7 @@ from crud import crud_user, crud_attendance
 import uuid
 from models.branch import Branch
 from models.user import User
-from app.core.tenant import current_branch_id
+from core.tenant import current_branch_id
 
 def get_today_users_status(db: Session):
     today_str = get_kst_now().strftime("%Y-%m-%d")
