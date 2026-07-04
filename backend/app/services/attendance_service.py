@@ -17,12 +17,16 @@ from services.ai_service import (
 
 def _validate_location(db: Session, latitude: float, longitude: float):
     """사업장 위치가 설정된 경우 반경 검증. 미설정 시 통과."""
+    import logging
     branch_id = current_branch_id.get()
+    logging.warning(f"[VALIDATE] branch_id={branch_id} user=({latitude},{longitude})")
     branch = db.query(Branch).filter(Branch.id == branch_id).first()
     if not branch or branch.latitude is None or branch.longitude is None:
+        logging.warning(f"[VALIDATE] SKIP - branch={branch} lat={getattr(branch,'latitude',None)}")
         return
     distance = haversine_distance(latitude, longitude, branch.latitude, branch.longitude)
     radius = branch.radius or 300
+    logging.warning(f"[VALIDATE] distance={int(distance)}m radius={radius}m branch_loc=({branch.latitude},{branch.longitude})")
     if distance > radius:
         raise HTTPException(
             status_code=403,
