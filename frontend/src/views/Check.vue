@@ -19,23 +19,29 @@
           <p class="text-4xl md:text-5xl font-bold text-zinc-800 dark:text-zinc-100 tracking-tight mt-1 md:mt-2">{{ currentTime }}</p>
         </div>
 
-        <!-- 💡 수정 4: 네트워크 연결 배지 크기 축소 -->
-        <div
-          class="flex items-center space-x-1.5 md:space-x-2 text-xs md:text-sm text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30 border border-transparent dark:border-emerald-800/50 px-2.5 py-1 md:px-3 md:py-1.5 rounded-full transition-colors">
-          <Wifi class="size-3 md:size-4" />
-          <span class="font-medium">사내 네트워크 연결됨</span>
+        <!-- 네트워크 연결 상태 배지 -->
+        <div class="flex items-center space-x-1.5 md:space-x-2 text-xs md:text-sm px-2.5 py-1 md:px-3 md:py-1.5 rounded-full transition-all duration-300"
+          :class="isConnected
+            ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30 border border-transparent dark:border-emerald-800/50'
+            : 'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800/50'">
+          <Wifi v-if="isConnected" class="size-3 md:size-4" />
+          <WifiOff v-else class="size-3 md:size-4" />
+          <span class="font-medium">
+            {{ isCheckingNetwork ? '연결 확인 중...' : isConnected ? '서버 연결됨' : '서버 연결 끊김' }}
+          </span>
+          <span v-if="isConnected" class="size-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
         </div>
 
         <!-- 💡 수정 5: 버튼 사이 간격과 상하 패딩(py) 조절 -->
         <div class="flex gap-3 md:gap-4 w-full max-w-md mt-2 md:mt-4">
-          <button @click="clockIn" :disabled="status !== 'BEFORE_WORK' || isLoading"
+          <button @click="clockIn" :disabled="status !== 'BEFORE_WORK' || isLoading || !isConnected"
             class="flex-1 py-3 md:py-4 rounded-xl font-bold text-base md:text-lg transition-all flex items-center justify-center gap-2"
             :class="status === 'BEFORE_WORK' && !isLoading ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-md' : 'bg-zinc-100 dark:bg-zinc-700/50 text-zinc-400 dark:text-zinc-500 cursor-not-allowed'">
             <Loader2 v-if="isLoading && status === 'BEFORE_WORK'" class="size-4 md:size-5 animate-spin" />
             {{ isLoading && status === 'BEFORE_WORK' ? '분석 중...' : '출근하기' }}
           </button>
 
-          <button @click="clockOut" :disabled="status !== 'WORKING' || isLoading"
+          <button @click="clockOut" :disabled="status !== 'WORKING' || isLoading || !isConnected"
             class="flex-1 py-3 md:py-4 rounded-xl font-bold text-base md:text-lg transition-all flex items-center justify-center gap-2"
             :class="status === 'WORKING' && !isLoading ? 'bg-zinc-800 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:bg-zinc-900 dark:hover:bg-white shadow-md' : 'bg-zinc-100 dark:bg-zinc-700/50 text-zinc-400 dark:text-zinc-500 cursor-not-allowed'">
             <Loader2 v-if="isLoading && status === 'WORKING'" class="size-4 md:size-5 animate-spin" />
@@ -174,6 +180,7 @@
 import { ref, computed, onMounted, onUnmounted } from "vue";
 import {
   Wifi,
+  WifiOff,
   User,
   Sparkles,
   Loader2,
@@ -201,6 +208,27 @@ const isLoading = ref(false);
 
 const showCheckoutModal = ref(false);
 const checkoutMemo = ref("");
+
+// 네트워크 연결 상태
+const isConnected = ref(true);
+const isCheckingNetwork = ref(false);
+let networkInterval = null;
+
+const checkNetworkStatus = async () => {
+  if (!navigator.onLine) {
+    isConnected.value = false;
+    return;
+  }
+  isCheckingNetwork.value = true;
+  try {
+    await http.get('/api/health', { timeout: 5000 });
+    isConnected.value = true;
+  } catch {
+    isConnected.value = false;
+  } finally {
+    isCheckingNetwork.value = false;
+  }
+};
 
 // 데이터베이스용 사용자 ID (에러 방어 로직 추가)
 const userId = computed(() => authStore.userId || localStorage.getItem("user_id"));
@@ -355,11 +383,18 @@ onMounted(() => {
   fetchTodayStatus();
   updateTime();
   timerInterval = setInterval(updateTime, 1000);
+  checkNetworkStatus();
+  networkInterval = setInterval(checkNetworkStatus, 30000);
+  window.addEventListener('online', checkNetworkStatus);
+  window.addEventListener('offline', () => { isConnected.value = false; });
 });
 
 onUnmounted(() => {
   if (timerInterval) clearInterval(timerInterval);
   if (workTimerInterval) clearInterval(workTimerInterval);
+  if (networkInterval) clearInterval(networkInterval);
+  window.removeEventListener('online', checkNetworkStatus);
+  window.removeEventListener('offline', () => { isConnected.value = false; });
 });
 </script>
 

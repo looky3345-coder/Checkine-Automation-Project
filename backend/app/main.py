@@ -42,3 +42,7 @@ app.include_router(notification.router)
 @app.get("/")
 def root():
     return {"message": "Checkine API Server is Running!"}
+
+@app.get("/api/health")
+def health_check():
+    return {"status": "ok"}

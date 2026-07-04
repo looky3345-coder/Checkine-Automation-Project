@@ -9,6 +9,7 @@ PUBLIC_PATHS = {
     "/api/auth/signup/invite",
     "/api/auth/google",
     "/api/auth/signup/google",
+    "/api/health",
 }
 
 class TenantMiddleware:
