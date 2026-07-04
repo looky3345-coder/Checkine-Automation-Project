@@ -1,44 +1,66 @@
-# app/services/attendance_service.py
 from datetime import timedelta
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from utils.kst import get_kst_now
+from utils.geo import haversine_distance
 from models.attendance import Attendance
 from models.monthly_report import MonthlyReport
+from models.branch import Branch
+from core.tenant import current_branch_id
 from crud import crud_attendance
 from services.ai_service import (
-    analyze_commute_pattern, 
-    analyze_monthly_stats, 
-    analyze_work_hours, 
+    analyze_commute_pattern,
+    analyze_monthly_stats,
+    analyze_work_hours,
     generate_weekly_scrum_report
 )
+
+def _validate_location(db: Session, latitude: float, longitude: float):
+    """사업장 위치가 설정된 경우 반경 검증. 미설정 시 통과."""
+    branch_id = current_branch_id.get()
+    branch = db.query(Branch).filter(Branch.id == branch_id).first()
+    if not branch or branch.latitude is None or branch.longitude is None:
+        return
+    distance = haversine_distance(latitude, longitude, branch.latitude, branch.longitude)
+    radius = branch.radius or 300
+    if distance > radius:
+        raise HTTPException(
+            status_code=403,
+            detail=f"사업장 반경 {radius}m 밖에 있습니다. (현재 거리: {int(distance)}m)"
+        )
 
 def get_today_status(db: Session, user_id: int):
     today_str = get_kst_now().strftime("%Y-%m-%d")
     record = crud_attendance.get_attendance_by_date(db, user_id, today_str)
     return {"status": record.status if record else "BEFORE_WORK", "record": record}
 
-def process_check_in(db: Session, user_id: int):
+def process_check_in(db: Session, user_id: int, latitude: float = None, longitude: float = None):
     today_str = get_kst_now().strftime("%Y-%m-%d")
     if crud_attendance.get_attendance_by_date(db, user_id, today_str):
         raise HTTPException(status_code=400, detail="이미 오늘 출근 처리되었습니다.")
-    
+
+    if latitude is not None and longitude is not None:
+        _validate_location(db, latitude, longitude)
+
     now = get_kst_now()
     ai_insight = analyze_commute_pattern(db, user_id, now)
-    
+
     new_record = Attendance(
-        user_id=user_id, 
-        date=today_str, 
-        check_in_time=now.replace(tzinfo=None), 
-        status="WORKING", 
+        user_id=user_id,
+        date=today_str,
+        check_in_time=now.replace(tzinfo=None),
+        status="WORKING",
         check_in_message=ai_insight
     )
     return crud_attendance.create_attendance(db, new_record)
 
-def process_check_out(db: Session, attendance_id: int, daily_memo: str = None):
+def process_check_out(db: Session, attendance_id: int, daily_memo: str = None, latitude: float = None, longitude: float = None):
     record = crud_attendance.get_attendance_by_id(db, attendance_id)
-    if not record or record.status == "DONE": 
+    if not record or record.status == "DONE":
         raise HTTPException(status_code=400, detail="잘못된 요청")
+
+    if latitude is not None and longitude is not None:
+        _validate_location(db, latitude, longitude)
     
     now = get_kst_now().replace(microsecond=0)
     record.check_out_time = now.replace(tzinfo=None)

@@ -45,6 +45,27 @@
         </div>
       </div>
 
+      <!-- 출퇴근 위치 설정 섹션 -->
+      <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl shadow-sm p-4 md:p-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-zinc-700 dark:text-zinc-300 mb-1">출퇴근 위치 설정</h2>
+            <p v-if="hasLocation" class="text-xs text-zinc-500 dark:text-zinc-400">
+              반경 {{ branchInfo.radius }}m 이내에서만 출퇴근 가능
+              <span class="ml-2 text-emerald-600 dark:text-emerald-400 font-medium">● 설정됨</span>
+            </p>
+            <p v-else class="text-xs text-zinc-500 dark:text-zinc-400">
+              위치 미설정 시 어디서든 출퇴근 가능
+              <span class="ml-2 text-zinc-400 font-medium">● 미설정</span>
+            </p>
+          </div>
+          <button @click="openLocationModal"
+            class="text-xs px-3 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-600 transition-colors font-medium">
+            {{ hasLocation ? '위치 수정' : '위치 설정' }}
+          </button>
+        </div>
+      </div>
+
       <!-- 직원 목록 -->
       <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl shadow-sm overflow-hidden">
         <div class="p-4 md:p-5 border-b border-zinc-200 dark:border-zinc-700 flex items-center justify-between">
@@ -251,6 +272,51 @@
       </div>
     </div>
 
+    <!-- 위치 설정 모달 -->
+    <div v-if="showLocationModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+      <div class="bg-white dark:bg-zinc-900 rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
+        <h3 class="text-base font-bold text-zinc-800 dark:text-zinc-100">출퇴근 위치 설정</h3>
+        <p class="text-xs text-zinc-500 dark:text-zinc-400">설정한 위치의 반경 내에 있어야 출퇴근이 가능합니다.</p>
+        <div class="space-y-3">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-xs text-zinc-500 dark:text-zinc-400 mb-1 block">위도</label>
+              <input v-model="locationForm.latitude" type="number" step="0.000001" placeholder="37.123456"
+                class="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="text-xs text-zinc-500 dark:text-zinc-400 mb-1 block">경도</label>
+              <input v-model="locationForm.longitude" type="number" step="0.000001" placeholder="127.123456"
+                class="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+          <button @click="useCurrentLocation" :disabled="isLocating"
+            class="w-full py-2 text-sm font-medium rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50">
+            {{ isLocating ? '위치 가져오는 중...' : '현재 위치 사용' }}
+          </button>
+          <div>
+            <label class="text-xs text-zinc-500 dark:text-zinc-400 mb-1 block">허용 반경 (m)</label>
+            <input v-model.number="locationForm.radius" type="number" min="50" max="5000"
+              class="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button v-if="hasLocation" @click="deleteLocation"
+            class="py-2.5 px-3 text-sm font-bold rounded-xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors">
+            해제
+          </button>
+          <button @click="showLocationModal = false"
+            class="flex-1 py-2.5 text-sm font-bold rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors">
+            취소
+          </button>
+          <button @click="saveLocation" :disabled="isSavingLocation || !locationForm.latitude || !locationForm.longitude"
+            class="flex-1 py-2.5 text-sm font-bold rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-colors disabled:opacity-50">
+            {{ isSavingLocation ? '저장 중...' : '저장' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- 토스트 알림 -->
     <Transition name="toast">
       <div v-if="toast.show"
@@ -399,6 +465,76 @@ const handleRemove = async () => {
     showToast('강퇴 처리에 실패했습니다.', 'error');
   } finally {
     isProcessing.value = false;
+  }
+};
+
+// 위치 설정
+const showLocationModal = ref(false);
+const locationForm = ref({ latitude: '', longitude: '', radius: 300 });
+const isLocating = ref(false);
+const isSavingLocation = ref(false);
+
+const hasLocation = computed(() => branchInfo.value.latitude != null);
+
+const openLocationModal = () => {
+  locationForm.value = {
+    latitude: branchInfo.value.latitude ?? '',
+    longitude: branchInfo.value.longitude ?? '',
+    radius: branchInfo.value.radius ?? 300,
+  };
+  showLocationModal.value = true;
+};
+
+const useCurrentLocation = () => {
+  if (!navigator.geolocation) {
+    showToast('GPS를 지원하지 않는 브라우저입니다.', 'error');
+    return;
+  }
+  isLocating.value = true;
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      locationForm.value.latitude = pos.coords.latitude;
+      locationForm.value.longitude = pos.coords.longitude;
+      isLocating.value = false;
+    },
+    () => {
+      showToast('위치를 가져오지 못했습니다. 권한을 확인해주세요.', 'error');
+      isLocating.value = false;
+    },
+    { timeout: 10000, enableHighAccuracy: true }
+  );
+};
+
+const saveLocation = async () => {
+  isSavingLocation.value = true;
+  try {
+    await http.patch('/api/admin/branch/location', {
+      latitude: parseFloat(locationForm.value.latitude),
+      longitude: parseFloat(locationForm.value.longitude),
+      radius: parseInt(locationForm.value.radius),
+    });
+    branchInfo.value.latitude = parseFloat(locationForm.value.latitude);
+    branchInfo.value.longitude = parseFloat(locationForm.value.longitude);
+    branchInfo.value.radius = parseInt(locationForm.value.radius);
+    showLocationModal.value = false;
+    showToast('사업장 위치가 저장되었습니다.');
+  } catch {
+    showToast('위치 저장에 실패했습니다.', 'error');
+  } finally {
+    isSavingLocation.value = false;
+  }
+};
+
+const deleteLocation = async () => {
+  try {
+    await http.delete('/api/admin/branch/location');
+    branchInfo.value.latitude = null;
+    branchInfo.value.longitude = null;
+    branchInfo.value.radius = 300;
+    showLocationModal.value = false;
+    showToast('위치 설정이 해제되었습니다.');
+  } catch {
+    showToast('위치 해제에 실패했습니다.', 'error');
   }
 };
 

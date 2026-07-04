@@ -37,14 +37,29 @@ def get_branch_info(db: Session):
     branch = db.query(Branch).filter(Branch.id == bid).first()
     if not branch:
         raise HTTPException(status_code=404, detail="사업장을 찾을 수 없습니다.")
-    member_count = db.query(User).count()  # branch_id 자동 필터 적용
+    member_count = db.query(User).count()
     return {
         "id": branch.id,
         "name": branch.name,
         "invite_code": branch.invite_code,
         "created_at": branch.created_at.strftime("%Y-%m-%d") if branch.created_at else None,
         "member_count": member_count,
+        "latitude": branch.latitude,
+        "longitude": branch.longitude,
+        "radius": branch.radius or 300,
     }
+
+
+def update_branch_location(db: Session, latitude, longitude, radius: int = 300):
+    bid = current_branch_id.get()
+    branch = db.query(Branch).filter(Branch.id == bid).first()
+    if not branch:
+        raise HTTPException(status_code=404, detail="사업장을 찾을 수 없습니다.")
+    branch.latitude = latitude
+    branch.longitude = longitude
+    branch.radius = radius
+    db.commit()
+    return {"latitude": branch.latitude, "longitude": branch.longitude, "radius": branch.radius}
 
 
 def regenerate_invite_code(db: Session):

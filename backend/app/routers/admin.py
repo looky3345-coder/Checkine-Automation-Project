@@ -32,6 +32,11 @@ class MemberUpdate(BaseModel):
     department: str
     position: str
 
+class LocationUpdate(BaseModel):
+    latitude: float
+    longitude: float
+    radius: int = 300
+
 
 @router.get("/users/today")
 def get_all_users_today(db: Session = Depends(get_db)):
@@ -65,3 +70,13 @@ def update_member(user_id: int, body: MemberUpdate, db: Session = Depends(get_db
 @router.delete("/branch/members/{user_id}")
 def remove_member(user_id: int, db: Session = Depends(get_db), current_admin=Depends(require_admin)):
     return admin_service.remove_member(db, user_id, current_admin.id)
+
+
+@router.patch("/branch/location")
+def update_branch_location(body: LocationUpdate, db: Session = Depends(get_db), _=Depends(require_admin)):
+    return admin_service.update_branch_location(db, body.latitude, body.longitude, body.radius)
+
+
+@router.delete("/branch/location")
+def delete_branch_location(db: Session = Depends(get_db), _=Depends(require_admin)):
+    return admin_service.update_branch_location(db, None, None, 300)

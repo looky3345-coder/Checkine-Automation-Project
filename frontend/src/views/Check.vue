@@ -300,11 +300,26 @@ const fetchTodayStatus = async () => {
   }
 };
 
+const getGpsCoords = () => new Promise((resolve, reject) => {
+  if (!navigator.geolocation) return reject(new Error('GPS_NOT_SUPPORTED'));
+  navigator.geolocation.getCurrentPosition(
+    (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
+    (err) => reject(err),
+    { timeout: 10000, maximumAge: 0, enableHighAccuracy: true }
+  );
+});
+
 const clockIn = async () => {
   try {
     isLoading.value = true;
-    // ✅ 수정: if (!res.ok) 로직 제거. 실패 시 자동으로 catch로 이동합니다.
-    const res = await http.post(`/api/attendance/check-in`, { user_id: userId.value });
+    let coords = {};
+    try {
+      coords = await getGpsCoords();
+    } catch {
+      alert('위치 정보를 가져올 수 없습니다. 브라우저의 위치 접근 권한을 허용해주세요.');
+      return;
+    }
+    const res = await http.post(`/api/attendance/check-in`, { user_id: userId.value, ...coords });
     const data = res.data;
 
     const ciDate = new Date(data.record.check_in_time);
@@ -337,10 +352,17 @@ const confirmClockOut = async () => {
 
   isLoading.value = true;
   try {
-    // ✅ 수정: PUT 요청 시 body 데이터를 객체로 전달
+    let coords = {};
+    try {
+      coords = await getGpsCoords();
+    } catch {
+      alert('위치 정보를 가져올 수 없습니다. 브라우저의 위치 접근 권한을 허용해주세요.');
+      return;
+    }
     const res = await http.put(`/api/attendance/check-out`, {
       attendance_id: attendanceId.value,
-      daily_memo: checkoutMemo.value
+      daily_memo: checkoutMemo.value,
+      ...coords
     });
 
     const data = res.data;

@@ -1,18 +1,11 @@
-# app/routers/attendance.py
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-from pydantic import BaseModel
-from typing import Optional
 
 from database import get_db
-from schemas.attendance_schema import CheckInRequest
-from services import attendance_service # 💡 핵심: 서비스 임포트
+from schemas.attendance_schema import CheckInRequest, CheckOutRequest
+from services import attendance_service
 
 router = APIRouter(prefix="/api/attendance", tags=["Attendance"])
-
-class CheckOutRequest(BaseModel):
-    attendance_id: int
-    daily_memo: Optional[str] = None
 
 @router.get("/today/{user_id}")
 def get_today_attendance(user_id: int, db: Session = Depends(get_db)):
@@ -20,12 +13,12 @@ def get_today_attendance(user_id: int, db: Session = Depends(get_db)):
 
 @router.post("/check-in")
 def check_in(req: CheckInRequest, db: Session = Depends(get_db)):
-    record = attendance_service.process_check_in(db, req.user_id)
+    record = attendance_service.process_check_in(db, req.user_id, req.latitude, req.longitude)
     return {"message": "출근 완료", "record": record}
 
 @router.put("/check-out")
 def check_out(req: CheckOutRequest, db: Session = Depends(get_db)):
-    record = attendance_service.process_check_out(db, req.attendance_id, req.daily_memo)
+    record = attendance_service.process_check_out(db, req.attendance_id, req.daily_memo, req.latitude, req.longitude)
     return {"message": "퇴근 완료", "record": record}
 
 @router.get("/calendar/{user_id}")
