@@ -13,8 +13,6 @@ def get_today_attendance(user_id: int, db: Session = Depends(get_db)):
 
 @router.post("/check-in")
 def check_in(req: CheckInRequest, db: Session = Depends(get_db)):
-    import logging
-    logging.warning(f"[CHECK-IN] user_id={req.user_id} lat={req.latitude} lng={req.longitude}")
     record = attendance_service.process_check_in(db, req.user_id, req.latitude, req.longitude)
     return {"message": "출근 완료", "record": record}
 
