@@ -285,8 +285,38 @@
           </button>
         </div>
 
+        <!-- 주소 검색 -->
+        <div class="relative">
+          <div class="flex gap-2">
+            <div class="relative flex-1">
+              <Search class="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-zinc-400" />
+              <input
+                v-model="addressQuery"
+                @keydown.enter="searchAddress"
+                @input="addressResults = []"
+                type="text"
+                placeholder="주소 검색 (예: 강남구 테헤란로 427)"
+                class="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <button @click="searchAddress" :disabled="isSearching"
+              class="px-3 py-2 text-sm font-medium rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-colors disabled:opacity-50 shrink-0">
+              {{ isSearching ? '검색 중' : '검색' }}
+            </button>
+          </div>
+          <!-- 검색 결과 드롭다운 -->
+          <div v-if="addressResults.length > 0"
+            class="absolute z-10 w-full mt-1 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl shadow-lg overflow-hidden">
+            <button v-for="r in addressResults" :key="r.place_id" @click="selectAddress(r)"
+              class="w-full text-left px-4 py-2.5 text-sm text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors border-b border-zinc-100 dark:border-zinc-700/50 last:border-0">
+              {{ r.display_name }}
+            </button>
+          </div>
+          <p v-if="searchError" class="text-xs text-red-500 mt-1">{{ searchError }}</p>
+        </div>
+
         <!-- 지도 영역 -->
-        <div ref="mapContainer" class="w-full h-64 rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-700 bg-zinc-100"></div>
+        <div ref="mapContainer" class="w-full h-60 rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-700 bg-zinc-100"></div>
 
         <!-- 선택된 위치 표시 -->
         <div v-if="locationForm.latitude && locationForm.longitude"
@@ -295,7 +325,7 @@
           <span>{{ Number(locationForm.latitude).toFixed(6) }}, {{ Number(locationForm.longitude).toFixed(6) }}</span>
         </div>
         <div v-else class="text-xs text-zinc-400 dark:text-zinc-500 text-center py-1">
-          지도를 클릭하여 위치를 선택하세요
+          주소를 검색하거나 지도를 클릭하여 위치를 선택하세요
         </div>
 
         <!-- 반경 슬라이더 -->
@@ -344,7 +374,7 @@
 
 <script setup>
 import { ref, computed, onMounted, watch, nextTick } from 'vue';
-import { Copy, AlertTriangle, ShieldCheck, CheckCircle, X, MapPin } from 'lucide-vue-next';
+import { Copy, AlertTriangle, ShieldCheck, CheckCircle, X, MapPin, Search } from 'lucide-vue-next';
 import http from '@/api/axios';
 import { useAuthStore } from '@/stores/auth';
 import L from 'leaflet';
@@ -500,6 +530,42 @@ let leafletMarker = null;
 let leafletCircle = null;
 
 const hasLocation = computed(() => branchInfo.value.latitude != null);
+
+// 주소 검색
+const addressQuery = ref('');
+const addressResults = ref([]);
+const isSearching = ref(false);
+const searchError = ref('');
+
+const searchAddress = async () => {
+  if (!addressQuery.value.trim()) return;
+  isSearching.value = true;
+  searchError.value = '';
+  addressResults.value = [];
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(addressQuery.value)}&format=json&limit=5&accept-language=ko`,
+      { headers: { 'User-Agent': 'Checkine-App' } }
+    );
+    const data = await res.json();
+    if (data.length === 0) searchError.value = '검색 결과가 없습니다. 다른 주소로 시도해보세요.';
+    else addressResults.value = data;
+  } catch {
+    searchError.value = '검색에 실패했습니다. 잠시 후 다시 시도해주세요.';
+  } finally {
+    isSearching.value = false;
+  }
+};
+
+const selectAddress = (result) => {
+  const lat = parseFloat(result.lat);
+  const lng = parseFloat(result.lon);
+  locationForm.value.latitude = lat;
+  locationForm.value.longitude = lng;
+  addressResults.value = [];
+  addressQuery.value = result.display_name;
+  placeMarker(lat, lng);
+};
 
 const DEFAULT_CENTER = [37.5665, 126.9780]; // 서울 기본값
 
