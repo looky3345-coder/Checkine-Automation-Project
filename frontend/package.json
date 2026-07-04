@@ -17,6 +17,7 @@
     "html2pdf": "^0.0.11",
     "html2pdf.js": "^0.14.0",
     "jwt-decode": "^4.0.0",
+    "leaflet": "^1.9.4",
     "lucide-vue-next": "^0.575.0",
     "marked": "^18.0.2",
     "pinia": "^3.0.4",

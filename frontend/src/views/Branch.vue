@@ -274,40 +274,52 @@
 
     <!-- 위치 설정 모달 -->
     <div v-if="showLocationModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div class="bg-white dark:bg-zinc-900 rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
-        <h3 class="text-base font-bold text-zinc-800 dark:text-zinc-100">출퇴근 위치 설정</h3>
-        <p class="text-xs text-zinc-500 dark:text-zinc-400">설정한 위치의 반경 내에 있어야 출퇴근이 가능합니다.</p>
-        <div class="space-y-3">
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="text-xs text-zinc-500 dark:text-zinc-400 mb-1 block">위도</label>
-              <input v-model="locationForm.latitude" type="number" step="0.000001" placeholder="37.123456"
-                class="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div>
-              <label class="text-xs text-zinc-500 dark:text-zinc-400 mb-1 block">경도</label>
-              <input v-model="locationForm.longitude" type="number" step="0.000001" placeholder="127.123456"
-                class="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-          </div>
-          <button @click="useCurrentLocation" :disabled="isLocating"
-            class="w-full py-2 text-sm font-medium rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50">
-            {{ isLocating ? '위치 가져오는 중...' : '현재 위치 사용' }}
-          </button>
+      <div class="bg-white dark:bg-zinc-900 rounded-2xl shadow-xl w-full max-w-lg p-6 space-y-4">
+        <div class="flex items-center justify-between">
           <div>
-            <label class="text-xs text-zinc-500 dark:text-zinc-400 mb-1 block">허용 반경 (m)</label>
-            <input v-model.number="locationForm.radius" type="number" min="50" max="5000"
-              class="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <h3 class="text-base font-bold text-zinc-800 dark:text-zinc-100">출퇴근 위치 설정</h3>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">지도를 클릭하거나 현재 위치를 사용하세요.</p>
+          </div>
+          <button @click="showLocationModal = false" class="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200">
+            <X class="size-5" />
+          </button>
+        </div>
+
+        <!-- 지도 영역 -->
+        <div ref="mapContainer" class="w-full h-64 rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-700 bg-zinc-100"></div>
+
+        <!-- 선택된 위치 표시 -->
+        <div v-if="locationForm.latitude && locationForm.longitude"
+          class="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 bg-zinc-50 dark:bg-zinc-800 rounded-lg px-3 py-2">
+          <MapPin class="size-3.5 shrink-0 text-blue-500" />
+          <span>{{ Number(locationForm.latitude).toFixed(6) }}, {{ Number(locationForm.longitude).toFixed(6) }}</span>
+        </div>
+        <div v-else class="text-xs text-zinc-400 dark:text-zinc-500 text-center py-1">
+          지도를 클릭하여 위치를 선택하세요
+        </div>
+
+        <!-- 반경 슬라이더 -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-medium text-zinc-600 dark:text-zinc-400">허용 반경</label>
+            <span class="text-xs font-bold text-blue-600 dark:text-blue-400">{{ locationForm.radius }}m</span>
+          </div>
+          <input v-model.number="locationForm.radius" @input="updateMapCircle" type="range" min="50" max="2000" step="50"
+            class="w-full accent-blue-600" />
+          <div class="flex justify-between text-[10px] text-zinc-400 mt-0.5">
+            <span>50m</span><span>2,000m</span>
           </div>
         </div>
-        <div class="flex gap-2 pt-2">
+
+        <!-- 버튼 -->
+        <div class="flex gap-2 pt-1">
+          <button @click="useCurrentLocation" :disabled="isLocating"
+            class="flex-1 py-2.5 text-sm font-medium rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50">
+            {{ isLocating ? '위치 가져오는 중...' : '현재 위치' }}
+          </button>
           <button v-if="hasLocation" @click="deleteLocation"
             class="py-2.5 px-3 text-sm font-bold rounded-xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors">
             해제
-          </button>
-          <button @click="showLocationModal = false"
-            class="flex-1 py-2.5 text-sm font-bold rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors">
-            취소
           </button>
           <button @click="saveLocation" :disabled="isSavingLocation || !locationForm.latitude || !locationForm.longitude"
             class="flex-1 py-2.5 text-sm font-bold rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-colors disabled:opacity-50">
@@ -331,10 +343,19 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
-import { Copy, AlertTriangle, ShieldCheck, CheckCircle } from 'lucide-vue-next';
+import { ref, computed, onMounted, watch, nextTick } from 'vue';
+import { Copy, AlertTriangle, ShieldCheck, CheckCircle, X, MapPin } from 'lucide-vue-next';
 import http from '@/api/axios';
 import { useAuthStore } from '@/stores/auth';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+// Leaflet 기본 마커 아이콘 경로 수정
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: new URL('leaflet/dist/images/marker-icon-2x.png', import.meta.url).href,
+  iconUrl: new URL('leaflet/dist/images/marker-icon.png', import.meta.url).href,
+  shadowUrl: new URL('leaflet/dist/images/marker-shadow.png', import.meta.url).href,
+});
 
 const authStore = useAuthStore();
 const currentUserId = computed(() => parseInt(authStore.userId));
@@ -473,16 +494,66 @@ const showLocationModal = ref(false);
 const locationForm = ref({ latitude: '', longitude: '', radius: 300 });
 const isLocating = ref(false);
 const isSavingLocation = ref(false);
+const mapContainer = ref(null);
+let leafletMap = null;
+let leafletMarker = null;
+let leafletCircle = null;
 
 const hasLocation = computed(() => branchInfo.value.latitude != null);
 
-const openLocationModal = () => {
+const DEFAULT_CENTER = [37.5665, 126.9780]; // 서울 기본값
+
+const initMap = (lat, lng) => {
+  if (leafletMap) {
+    leafletMap.remove();
+    leafletMap = null;
+    leafletMarker = null;
+    leafletCircle = null;
+  }
+  const center = lat && lng ? [lat, lng] : DEFAULT_CENTER;
+  leafletMap = L.map(mapContainer.value, { zoomControl: true }).setView(center, lat && lng ? 16 : 12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap contributors',
+    maxZoom: 19,
+  }).addTo(leafletMap);
+
+  if (lat && lng) placeMarker(lat, lng);
+
+  leafletMap.on('click', (e) => {
+    locationForm.value.latitude = e.latlng.lat;
+    locationForm.value.longitude = e.latlng.lng;
+    placeMarker(e.latlng.lat, e.latlng.lng);
+  });
+};
+
+const placeMarker = (lat, lng) => {
+  if (leafletMarker) leafletMarker.remove();
+  if (leafletCircle) leafletCircle.remove();
+  leafletMarker = L.marker([lat, lng]).addTo(leafletMap);
+  leafletCircle = L.circle([lat, lng], {
+    radius: locationForm.value.radius,
+    color: '#3b82f6',
+    fillColor: '#3b82f6',
+    fillOpacity: 0.15,
+    weight: 2,
+  }).addTo(leafletMap);
+  leafletMap.setView([lat, lng], 16);
+};
+
+const updateMapCircle = () => {
+  if (!leafletCircle || !locationForm.value.latitude) return;
+  leafletCircle.setRadius(locationForm.value.radius);
+};
+
+const openLocationModal = async () => {
   locationForm.value = {
     latitude: branchInfo.value.latitude ?? '',
     longitude: branchInfo.value.longitude ?? '',
     radius: branchInfo.value.radius ?? 300,
   };
   showLocationModal.value = true;
+  await nextTick();
+  initMap(locationForm.value.latitude || null, locationForm.value.longitude || null);
 };
 
 const useCurrentLocation = () => {
@@ -495,6 +566,7 @@ const useCurrentLocation = () => {
     (pos) => {
       locationForm.value.latitude = pos.coords.latitude;
       locationForm.value.longitude = pos.coords.longitude;
+      placeMarker(pos.coords.latitude, pos.coords.longitude);
       isLocating.value = false;
     },
     () => {
@@ -517,6 +589,7 @@ const saveLocation = async () => {
     branchInfo.value.longitude = parseFloat(locationForm.value.longitude);
     branchInfo.value.radius = parseInt(locationForm.value.radius);
     showLocationModal.value = false;
+    if (leafletMap) { leafletMap.remove(); leafletMap = null; }
     showToast('사업장 위치가 저장되었습니다.');
   } catch {
     showToast('위치 저장에 실패했습니다.', 'error');
@@ -532,6 +605,7 @@ const deleteLocation = async () => {
     branchInfo.value.longitude = null;
     branchInfo.value.radius = 300;
     showLocationModal.value = false;
+    if (leafletMap) { leafletMap.remove(); leafletMap = null; }
     showToast('위치 설정이 해제되었습니다.');
   } catch {
     showToast('위치 해제에 실패했습니다.', 'error');
