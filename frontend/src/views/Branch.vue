@@ -306,7 +306,7 @@
           </div>
           <!-- 검색 결과 드롭다운 -->
           <div v-if="addressResults.length > 0"
-            class="absolute z-10 w-full mt-1 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl shadow-lg overflow-hidden">
+            class="absolute w-full mt-1 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl shadow-lg overflow-hidden" style="z-index: 1001">
             <button v-for="(r, i) in addressResults" :key="i" @click="selectAddress(r)"
               class="w-full text-left px-4 py-2.5 text-sm text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors border-b border-zinc-100 dark:border-zinc-700/50 last:border-0">
               {{ r.display_name }}
