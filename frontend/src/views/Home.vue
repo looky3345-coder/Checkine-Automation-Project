@@ -231,7 +231,7 @@ import ProfileView from "./Profile.vue";
 import SettingsView from "./Settings.vue";
 import UsersView from "./Users.vue";
 import BranchView from "./Branch.vue";
-import { Home, BarChart3, FileText, Users, Clock, Calendar as CalendarIcon, Bell, Settings, User as UserIcon, ShieldAlert, Building2 } from "lucide-vue-next";
+import { Home, BarChart3, Users, Clock, Calendar as CalendarIcon, Bell, Settings, User as UserIcon, ShieldAlert, Building2 } from "lucide-vue-next";
 
 const authStore = useAuthStore();
 const isSidebarOpen = ref(true);

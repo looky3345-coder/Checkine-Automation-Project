@@ -2,7 +2,7 @@
   <!-- 💡 수정 1: 전체 세로 여백을 모바일에서 살짝 줄임 (space-y-4) -->
   <div class="max-w-5xl mx-auto space-y-4 md:space-y-6">
     <div>
-      <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100 transition-colors tracking-tight">Attendance Check</h1>
+      <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100 transition-colors tracking-tight">출퇴근 관리</h1>
       <p class="text-xs md:text-sm text-zinc-500 dark:text-zinc-400 mt-1 transition-colors">오늘의 근태 상태를 기록하고 관리하세요.</p>
     </div>
 
@@ -136,6 +136,16 @@
     </div>
   </div>
 
+  <!-- 토스트 알림 -->
+  <Transition name="toast">
+    <div v-if="toast.show"
+      class="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-bold text-white flex items-center gap-2"
+      :class="toast.type === 'success' ? 'bg-emerald-600' : 'bg-red-600'">
+      <AlertTriangle class="size-4" />
+      {{ toast.message }}
+    </div>
+  </Transition>
+
   <!-- 퇴근 기록 모달창 -->
   <Teleport to="body">
     <div v-if="showCheckoutModal" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-zinc-900/40 dark:bg-zinc-900/80 backdrop-blur-sm animate-fade-in-up transition-colors duration-300">
@@ -185,12 +195,19 @@ import {
   Sparkles,
   Loader2,
   Briefcase,
-  Edit3
+  Edit3,
+  AlertTriangle
 } from "lucide-vue-next";
 import { useAuthStore } from "@/stores/auth";
 import http from '@/api/axios';
 
 const authStore = useAuthStore();
+
+const toast = ref({ show: false, message: '', type: 'error' });
+const showToast = (message, type = 'error') => {
+  toast.value = { show: true, message, type };
+  setTimeout(() => { toast.value.show = false; }, 3500);
+};
 
 const currentTime = ref("");
 const currentDate = ref("");
@@ -316,7 +333,7 @@ const clockIn = async () => {
     try {
       coords = await getGpsCoords();
     } catch {
-      alert('위치 정보를 가져올 수 없습니다. 브라우저의 위치 접근 권한을 허용해주세요.');
+      showToast('위치 정보를 가져올 수 없습니다. 브라우저의 위치 접근 권한을 허용해주세요.');
       return;
     }
     const res = await http.post(`/api/attendance/check-in`, { user_id: userId.value, ...coords });
@@ -336,7 +353,7 @@ const clockIn = async () => {
     startWorkTimer(ciDate);
   } catch (error) {
     const errorMsg = error.response?.data?.detail || "출근 처리 중 오류가 발생했습니다.";
-    alert(errorMsg);
+    showToast(errorMsg);
   } finally {
     isLoading.value = false;
   }
@@ -356,7 +373,7 @@ const confirmClockOut = async () => {
     try {
       coords = await getGpsCoords();
     } catch {
-      alert('위치 정보를 가져올 수 없습니다. 브라우저의 위치 접근 권한을 허용해주세요.');
+      showToast('위치 정보를 가져올 수 없습니다. 브라우저의 위치 접근 권한을 허용해주세요.');
       return;
     }
     const res = await http.put(`/api/attendance/check-out`, {
@@ -375,7 +392,7 @@ const confirmClockOut = async () => {
     }
   } catch (error) {
     const errorMsg = error.response?.data?.detail || "퇴근 처리 중 문제가 발생했습니다.";
-    alert(errorMsg);
+    showToast(errorMsg);
   } finally {
     isLoading.value = false;
   }
@@ -450,4 +467,6 @@ onUnmounted(() => {
 .break-keep {
   word-break: keep-all;
 }
+.toast-enter-active, .toast-leave-active { transition: all 0.3s ease; }
+.toast-enter-from, .toast-leave-to { opacity: 0; transform: translateY(10px); }
 </style>
