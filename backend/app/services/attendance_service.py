@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import timedelta, datetime, time
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from utils.kst import get_kst_now
@@ -34,10 +34,24 @@ def get_today_status(db: Session, user_id: int):
     record = crud_attendance.get_attendance_by_date(db, user_id, today_str)
     return {"status": record.status if record else "BEFORE_WORK", "record": record}
 
+def _auto_close_unfinished(db: Session, user_id: int, today_str: str):
+    unfinished = crud_attendance.get_unfinished_previous_record(db, user_id, today_str)
+    if not unfinished:
+        return
+    prev_date = datetime.strptime(unfinished.date, "%Y-%m-%d").date()
+    auto_checkout = datetime.combine(prev_date, time(23, 59, 59))
+    unfinished.check_out_time = auto_checkout
+    unfinished.status = "DONE"
+    unfinished.work_seconds = max(0, int((auto_checkout - unfinished.check_in_time).total_seconds()))
+    unfinished.check_out_message = "자동 퇴근 처리 (전날 미퇴근)"
+    crud_attendance.update_record(db, unfinished)
+
 def process_check_in(db: Session, user_id: int, latitude: float = None, longitude: float = None):
     today_str = get_kst_now().strftime("%Y-%m-%d")
     if crud_attendance.get_attendance_by_date(db, user_id, today_str):
         raise HTTPException(status_code=400, detail="이미 오늘 출근 처리되었습니다.")
+
+    _auto_close_unfinished(db, user_id, today_str)
 
     if latitude is not None and longitude is not None:
         _validate_location(db, latitude, longitude)
