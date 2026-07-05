@@ -307,7 +307,7 @@
           <!-- 검색 결과 드롭다운 -->
           <div v-if="addressResults.length > 0"
             class="absolute z-10 w-full mt-1 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl shadow-lg overflow-hidden">
-            <button v-for="r in addressResults" :key="r.place_id" @click="selectAddress(r)"
+            <button v-for="(r, i) in addressResults" :key="i" @click="selectAddress(r)"
               class="w-full text-left px-4 py-2.5 text-sm text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors border-b border-zinc-100 dark:border-zinc-700/50 last:border-0">
               {{ r.display_name }}
             </button>
@@ -543,13 +543,9 @@ const searchAddress = async () => {
   searchError.value = '';
   addressResults.value = [];
   try {
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(addressQuery.value)}&format=json&limit=5&accept-language=ko`,
-      { headers: { 'User-Agent': 'Checkine-App' } }
-    );
-    const data = await res.json();
-    if (data.length === 0) searchError.value = '검색 결과가 없습니다. 다른 주소로 시도해보세요.';
-    else addressResults.value = data;
+    const res = await http.get('/api/admin/geocode', { params: { q: addressQuery.value } });
+    if (res.data.length === 0) searchError.value = '검색 결과가 없습니다. 다른 주소로 시도해보세요.';
+    else addressResults.value = res.data;
   } catch {
     searchError.value = '검색에 실패했습니다. 잠시 후 다시 시도해주세요.';
   } finally {

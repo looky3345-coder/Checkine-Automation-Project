@@ -1,4 +1,6 @@
 # app/routers/admin.py
+import os
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Header
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
@@ -80,3 +82,34 @@ def update_branch_location(body: LocationUpdate, db: Session = Depends(get_db), 
 @router.delete("/branch/location")
 def delete_branch_location(db: Session = Depends(get_db), _=Depends(require_admin)):
     return admin_service.update_branch_location(db, None, None, 300)
+
+
+@router.get("/geocode")
+async def geocode_address(q: str, _=Depends(require_admin)):
+    kakao_key = os.getenv("KAKAO_API_KEY")
+    if not kakao_key:
+        raise HTTPException(status_code=500, detail="Kakao API 키가 설정되지 않았습니다.")
+
+    headers = {"Authorization": f"KakaoAK {kakao_key}"}
+
+    async with httpx.AsyncClient(timeout=5.0) as client:
+        res = await client.get(
+            "https://dapi.kakao.com/v2/local/search/address.json",
+            params={"query": q, "size": 5},
+            headers=headers,
+        )
+        docs = res.json().get("documents", [])
+        results = [{"display_name": d["address_name"], "lat": d["y"], "lon": d["x"]} for d in docs]
+
+        if not results:
+            res = await client.get(
+                "https://dapi.kakao.com/v2/local/search/keyword.json",
+                params={"query": q, "size": 5},
+                headers=headers,
+            )
+            for d in res.json().get("documents", []):
+                addr = d.get("road_address_name") or d.get("address_name", "")
+                display = f"{d['place_name']} ({addr})" if addr else d["place_name"]
+                results.append({"display_name": display, "lat": d["y"], "lon": d["x"]})
+
+    return results
