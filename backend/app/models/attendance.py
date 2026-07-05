@@ -1,4 +1,4 @@
-from sqlalchemy import Column, ForeignKeyConstraint, Integer, String, DateTime, Text, ForeignKey
+from sqlalchemy import Column, ForeignKeyConstraint, Integer, String, DateTime, Text, ForeignKey, UniqueConstraint
 from .base import HasBranchColumn, Base
 import datetime
 
@@ -8,7 +8,7 @@ class Attendance(Base, HasBranchColumn):
     user_id = Column(Integer, ForeignKey("users.id"))
     __table_args__ = (
         ForeignKeyConstraint(['user_id', 'branch_id'], ['users.id', 'users.branch_id']),
-        {},
+        UniqueConstraint('user_id', 'branch_id', 'date', name='uix_user_branch_date'),
     )
     date = Column(String(10)) 
     check_in_time = Column(DateTime)
