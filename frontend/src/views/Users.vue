@@ -5,7 +5,7 @@
     <!-- 💡 수정 2: 모바일에서는 제목과 버튼이 위아래로 배치되도록 flex-col 적용 -->
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 md:gap-0">
       <div>
-        <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100 transition-colors">Users Management</h1>
+        <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100 transition-colors">직원 관리</h1>
         <p class="text-xs md:text-sm text-zinc-500 dark:text-zinc-400 mt-1 transition-colors">팀원들의 오늘 근태 현황을 실시간으로 모니터링합니다.</p>
       </div>
       

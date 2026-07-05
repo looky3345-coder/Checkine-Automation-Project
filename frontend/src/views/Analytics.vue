@@ -2,7 +2,7 @@
   <!-- 💡 수정 1: 모바일에서는 각 섹션 사이의 간격을 살짝 줄임 (space-y-6) -->
   <div class="max-w-5xl mx-auto space-y-6 md:space-y-8 animate-fade-in-up">
     <div>
-      <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100 transition-colors tracking-tight">Analytics</h1>
+      <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100 transition-colors tracking-tight">근태 통계</h1>
       <p class="text-xs md:text-sm text-zinc-500 dark:text-zinc-400 mt-1 transition-colors">나의 근무 패턴과 성실도를 데이터로 확인하세요.</p>
     </div>
 
