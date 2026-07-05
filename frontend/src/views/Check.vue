@@ -347,7 +347,6 @@ const clockIn = async () => {
 
     if (data.record.check_in_message) {
       checkInAiMessage.value = data.record.check_in_message;
-      await sendSlackNotification("IN", data.record.check_in_message);
     }
 
     startWorkTimer(ciDate);
@@ -387,9 +386,6 @@ const confirmClockOut = async () => {
 
     await fetchTodayStatus(); // 화면 데이터 최신화
 
-    if (data.record?.check_out_message) {
-      await sendSlackNotification("OUT", data.record.check_out_message);
-    }
   } catch (error) {
     const errorMsg = error.response?.data?.detail || "퇴근 처리 중 문제가 발생했습니다.";
     showToast(errorMsg);
@@ -398,17 +394,6 @@ const confirmClockOut = async () => {
   }
 };
 
-const sendSlackNotification = async (type, ai_message) => {
-  try {
-    await http.post(`/api/notifications/slack`, {
-      userName: authStore.userName,
-      status: type === "IN" ? "출근" : "퇴근",
-      ai_message: ai_message
-    });
-  } catch (error) {
-    console.error("슬랙 알림 전송 실패:", error);
-  }
-};
 
 // 중복되는 타이머 로직을 함수로 뺐습니다.
 const startWorkTimer = (startTime) => {

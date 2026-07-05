@@ -29,6 +29,9 @@ def update_record(db: Session, record):
     db.refresh(record)
     return record
 
+def get_today_all_records(db: Session, date_str: str):
+    return db.query(Attendance).filter(Attendance.date == date_str).all()
+
 def get_monthly_records(db: Session, user_id: int, year_month: str):
     return db.query(Attendance).filter(
         Attendance.user_id == user_id, 

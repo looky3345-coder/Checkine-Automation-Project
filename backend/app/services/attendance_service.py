@@ -57,16 +57,30 @@ def process_check_in(db: Session, user_id: int, latitude: float = None, longitud
         _validate_location(db, latitude, longitude)
 
     now = get_kst_now()
-    ai_insight = analyze_commute_pattern(db, user_id, now)
-
     new_record = Attendance(
         user_id=user_id,
         date=today_str,
         check_in_time=now.replace(tzinfo=None),
         status="WORKING",
-        check_in_message=ai_insight
     )
     return crud_attendance.create_attendance(db, new_record)
+
+def run_checkin_ai(record_id: int, user_id: int, check_in_time: datetime, user_name: str):
+    from database import SessionLocal
+    from services.slack_service import send_slack_notification
+    db = SessionLocal()
+    try:
+        record = crud_attendance.get_attendance_by_id(db, record_id)
+        if not record:
+            return
+        ai_message = analyze_commute_pattern(db, user_id, check_in_time)
+        record.check_in_message = ai_message
+        crud_attendance.update_record(db, record)
+        send_slack_notification(user_name, "출근", ai_message)
+    except Exception:
+        pass
+    finally:
+        db.close()
 
 def process_check_out(db: Session, attendance_id: int, daily_memo: str = None, latitude: float = None, longitude: float = None):
     record = crud_attendance.get_attendance_by_id(db, attendance_id)
@@ -75,18 +89,32 @@ def process_check_out(db: Session, attendance_id: int, daily_memo: str = None, l
 
     if latitude is not None and longitude is not None:
         _validate_location(db, latitude, longitude)
-    
+
     now = get_kst_now().replace(microsecond=0)
     record.check_out_time = now.replace(tzinfo=None)
     record.status = "DONE"
-    
     if daily_memo:
         record.daily_memo = daily_memo
-
     record.work_seconds = int((record.check_out_time - record.check_in_time).total_seconds())
-    record.check_out_message = analyze_work_hours(db, record.user_id, record.work_seconds)
-    
+
     return crud_attendance.update_record(db, record)
+
+def run_checkout_ai(record_id: int, user_id: int, work_seconds: int, user_name: str):
+    from database import SessionLocal
+    from services.slack_service import send_slack_notification
+    db = SessionLocal()
+    try:
+        record = crud_attendance.get_attendance_by_id(db, record_id)
+        if not record:
+            return
+        ai_message = analyze_work_hours(db, user_id, work_seconds)
+        record.check_out_message = ai_message
+        crud_attendance.update_record(db, record)
+        send_slack_notification(user_name, "퇴근", ai_message)
+    except Exception:
+        pass
+    finally:
+        db.close()
 
 def get_calendar_data(db: Session, user_id: int, year: str, month: str):
     records = crud_attendance.get_monthly_records(db, user_id, f"{year}-{month}")

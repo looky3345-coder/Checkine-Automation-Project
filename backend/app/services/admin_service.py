@@ -10,27 +10,22 @@ from core.tenant import current_branch_id
 
 def get_today_users_status(db: Session):
     today_str = get_kst_now().strftime("%Y-%m-%d")
-    
-    # 1. DB에서 모든 유저 가져오기
     users = crud_user.get_all_users(db)
-    result = []
-    
-    # 2. 유저별로 오늘 출석 기록을 찾아 데이터 가공 (비즈니스 로직)
-    for u in users:
-        # 이전에 만들어둔 출결 CRUD 함수 재활용!
-        record = crud_attendance.get_attendance_by_date(db, u.id, today_str)
-        
-        result.append({
-            "id": u.id, 
-            "name": u.name, 
-            "email": u.email, 
+    records = crud_attendance.get_today_all_records(db, today_str)
+    records_map = {r.user_id: r for r in records}
+
+    return [
+        {
+            "id": u.id,
+            "name": u.name,
+            "email": u.email,
             "picture": u.picture,
-            "status": record.status if record else "BEFORE_WORK",
-            "check_in_time": record.check_in_time.strftime("%H:%M") if record and record.check_in_time else "--:--",
-            "check_out_time": record.check_out_time.strftime("%H:%M") if record and record.check_out_time else "--:--",
-        })
-        
-    return result
+            "status": records_map[u.id].status if u.id in records_map else "BEFORE_WORK",
+            "check_in_time": records_map[u.id].check_in_time.strftime("%H:%M") if u.id in records_map and records_map[u.id].check_in_time else "--:--",
+            "check_out_time": records_map[u.id].check_out_time.strftime("%H:%M") if u.id in records_map and records_map[u.id].check_out_time else "--:--",
+        }
+        for u in users
+    ]
 
 def get_branch_info(db: Session):
     bid = current_branch_id.get()
