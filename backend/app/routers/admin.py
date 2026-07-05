@@ -41,7 +41,7 @@ class LocationUpdate(BaseModel):
 
 
 @router.get("/users/today")
-def get_all_users_today(db: Session = Depends(get_db)):
+def get_all_users_today(db: Session = Depends(get_db), _=Depends(require_admin)):
     return admin_service.get_today_users_status(db)
 
 
