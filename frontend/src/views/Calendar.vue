@@ -181,6 +181,9 @@ const changeMonth = (diff) => {
     currentMonth.value = 12;
     currentYear.value--;
   }
+  const today = new Date();
+  const isCurrent = today.getFullYear() === currentYear.value && today.getMonth() + 1 === currentMonth.value;
+  selectedDate.value = isCurrent ? today.getDate() : 1;
 };
 
 const isToday = (date) => {
