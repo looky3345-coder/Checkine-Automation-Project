@@ -164,6 +164,15 @@
     </div>
   </div>
 
+  <!-- 토스트 알림 -->
+  <Transition name="toast">
+    <div v-if="toast.show"
+      class="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-bold text-white flex items-center gap-2 bg-red-600">
+      <AlertTriangle class="size-4" />
+      {{ toast.message }}
+    </div>
+  </Transition>
+
   <!-- 출력용 숨김 DIV (PC에서 PDF 저장용이므로 변경 없이 유지) -->
   <div id="print-only-report" style="padding: 40px; font-family: 'Malgun Gothic', sans-serif; background: white; display: none;">
     <h1 style="text-align: center; font-size: 28px; border-bottom: 2px solid #000; padding-bottom: 20px; margin-bottom: 20px;">AI 근무 분석 리포트</h1>
@@ -190,7 +199,7 @@
 import { ref, onMounted, computed } from "vue";
 import {
   Sparkles, Calendar, Clock, Zap, BarChart3,
-  Download, FileText, Bot, Loader2
+  Download, FileText, Bot, Loader2, AlertTriangle
 } from "lucide-vue-next";
 import { marked } from "marked";
 import html2pdf from "html2pdf.js";
@@ -212,6 +221,12 @@ const isGenerating = ref(false);
 const isGeneratingScrum = ref(false);
 const weeklyScrumContent = ref("");
 
+const toast = ref({ show: false, message: '' });
+const showToast = (message) => {
+  toast.value = { show: true, message };
+  setTimeout(() => { toast.value.show = false; }, 3500);
+};
+
 const formattedWeeklyScrum = computed(() => {
   if (!weeklyScrumContent.value) return "";
   return marked.parse(weeklyScrumContent.value, { breaks: true, gfm: true });
@@ -229,12 +244,12 @@ const fetchWeeklyScrum = async () => {
     if (data.has_data) {
       weeklyScrumContent.value = data.report_content;
     } else {
-      alert(data.message || "주간 기록을 불러올 수 없습니다.");
+      showToast(data.message || "주간 기록을 불러올 수 없습니다.");
     }
   } catch (error) {
     console.error("주간 스크럼 생성 중 오류:", error);
     const errorMsg = error.response?.data?.detail || "보고서 생성 중 문제가 발생했습니다.";
-    alert(errorMsg);
+    showToast(errorMsg);
   } finally {
     isGeneratingScrum.value = false;
   }
@@ -276,7 +291,7 @@ const openPreview = async () => {
     isPreviewOpen.value = true;
   } catch (error) {
     console.error("PDF 미리보기 생성 중 오류:", error);
-    alert("미리보기를 생성하지 못했습니다.");
+    showToast("미리보기를 생성하지 못했습니다.");
   } finally {
     element.style.display = "none";
     isGenerating.value = false;
@@ -302,12 +317,15 @@ onMounted(async () => {
     if (data.user_name) userName.value = data.user_name;
   } catch (error) {
     console.error("통계 데이터 로드 실패:", error);
-    // 💡 QA 팁: 통계 로드 실패 시 사용자에게 알림을 주면 더 친절합니다.
+    showToast("통계 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
   }
 });
 </script>
 
 <style scoped>
+.toast-enter-active, .toast-leave-active { transition: all 0.3s ease; }
+.toast-enter-from, .toast-leave-to { opacity: 0; transform: translateY(10px); }
+
 .custom-scrollbar::-webkit-scrollbar {
   width: 4px;
 }
