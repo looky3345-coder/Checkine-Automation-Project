@@ -7,7 +7,7 @@ import time
 from crud import crud_user, crud_branch
 from models.user import User
 from schemas.auth_schema import UserSignup, UserLogin, UserSignupWithInvite, UserGoogleSignup # (만약 schema 폴더를 분리했다면 경로 수정)
-from utils.security import get_password_hash, verify_password, create_access_token
+from utils.security import get_password_hash, verify_password, create_access_token, create_refresh_token, decode_refresh_token
 
 def process_google_login(db: Session, token: str):
     try:
@@ -40,6 +40,7 @@ def process_google_login(db: Session, token: str):
             user = crud_user.update_user(db, user)
 
         jwt_token = create_access_token(user_id=user.id, branch_id=user.branch_id)
+        refresh = create_refresh_token(user_id=user.id, branch_id=user.branch_id)
         return {
             "message": "구글 로그인 성공",
             "user_name": user.name,
@@ -49,7 +50,8 @@ def process_google_login(db: Session, token: str):
             "picture": user.picture,
             "department": user.department,
             "position": user.position,
-            "token": jwt_token
+            "token": jwt_token,
+            "refresh_token": refresh,
         }
         
     except HTTPException as he:
@@ -87,6 +89,7 @@ def process_local_login(db: Session, user_data: UserLogin):
     if not verify_password(user_data.password, user.hashed_password):
         raise HTTPException(status_code=401, detail="비밀번호가 올바르지 않습니다.")
     token = create_access_token(user_id=user.id, branch_id=user.branch_id)
+    refresh = create_refresh_token(user_id=user.id, branch_id=user.branch_id)
     return {
         "message": "로그인 성공",
         "user_id": user.id,
@@ -96,7 +99,8 @@ def process_local_login(db: Session, user_data: UserLogin):
         "picture": user.picture,
         "department": user.department,
         "position": user.position,
-        "token": token
+        "token": token,
+        "refresh_token": refresh,
     }
 
 def process_invite_signup(db: Session, user_data: UserSignupWithInvite):
@@ -150,7 +154,6 @@ def process_google_signup(db: Session, user_data: UserGoogleSignup):
     # 4. DB에 유저 저장
     saved_user = crud_user.create_user(db, new_user)
 
-    # 5. 최종 성공 응답 포맷 반환 (프론트엔드 로그인 처리와 동일한 규격)
     return {
         "message": "구글 회원가입 및 로그인 성공",
         "user_name": saved_user.name,
@@ -161,3 +164,11 @@ def process_google_signup(db: Session, user_data: UserGoogleSignup):
         "department": saved_user.department,
         "position": saved_user.position,
     }
+
+def process_refresh_token(refresh_token: str):
+    payload = decode_refresh_token(refresh_token)
+    user_id = int(payload["sub"])
+    branch_id = payload["branch_id"]
+    new_access = create_access_token(user_id=user_id, branch_id=branch_id)
+    new_refresh = create_refresh_token(user_id=user_id, branch_id=branch_id)
+    return {"token": new_access, "refresh_token": new_refresh}

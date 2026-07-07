@@ -4,14 +4,14 @@ import { signOut } from 'firebase/auth'
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
-    // 💡 저장소에 값이 있으면 그 값을 쓰고, 없으면 기본값을 씁니다.
     isLoggedIn: localStorage.getItem('user_id') !== null,
     token: localStorage.getItem('token') || null,
+    refreshToken: localStorage.getItem('refresh_token') || null,
     userId: localStorage.getItem('user_id') || null,
-    userName: localStorage.getItem('user_name') || '사용자', // 💡 핵심
+    userName: localStorage.getItem('user_name') || '사용자',
     userRole: localStorage.getItem('user_role') || 'USER',
-    userPicture: localStorage.getItem('user_picture') || null, // 💡 이미지 실종 방지
-    userEmail: localStorage.getItem('user_email') || '이메일 없음', 
+    userPicture: localStorage.getItem('user_picture') || null,
+    userEmail: localStorage.getItem('user_email') || '이메일 없음',
     loginProvider: localStorage.getItem('login_provider') || 'LOCAL',
     userDept: localStorage.getItem('user_dept') || '미지정 부서',
     userPosition: localStorage.getItem('user_position') || '사원',
@@ -25,6 +25,7 @@ export const useAuthStore = defineStore('auth', {
     login(userData) {
       this.isLoggedIn = true;
       this.token = userData.token || null;
+      this.refreshToken = userData.refresh_token || null;
       this.userId = userData.userId;
       this.userName = userData.userName;
       this.userRole = userData.role || 'USER';
@@ -33,8 +34,8 @@ export const useAuthStore = defineStore('auth', {
       this.loginProvider = userData.provider || 'LOCAL';
       this.userDept = userData.department || '미지정 부서';
       this.userPosition = userData.position || '사원';
-      // 💡 브라우저 저장소에 꼼꼼히 기록 (Key 이름을 확실히 맞춤)
       if (this.token) localStorage.setItem('token', this.token);
+      if (this.refreshToken) localStorage.setItem('refresh_token', this.refreshToken);
       localStorage.setItem('user_id', this.userId);
       localStorage.setItem('user_name', this.userName);
       localStorage.setItem('user_role', this.userRole);
@@ -46,8 +47,16 @@ export const useAuthStore = defineStore('auth', {
         localStorage.setItem('user_picture', this.userPicture);
       }
     },
+    setTokens(token, refreshToken) {
+      this.token = token;
+      this.refreshToken = refreshToken;
+      localStorage.setItem('token', token);
+      localStorage.setItem('refresh_token', refreshToken);
+    },
     logout() {
       this.isLoggedIn = false;
+      this.token = null;
+      this.refreshToken = null;
       this.userId = null;
       this.userName = '사용자';
       this.userPicture = null;
@@ -56,11 +65,9 @@ export const useAuthStore = defineStore('auth', {
       this.userDept = null;
       this.userPosition = '미지정 부서';
       const savedTheme = localStorage.getItem('theme');
-
       localStorage.clear();
-
       if (savedTheme) {
-        localStorage.setItem('theme', savedTheme); // 3. 테마만 안전하게 복구
+        localStorage.setItem('theme', savedTheme);
       }
     },
     toggleTheme() {

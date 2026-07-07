@@ -222,6 +222,7 @@ const handleSubmit = async () => {
         email: data.email,
         provider: 'LOCAL',
         token: data.token || null,
+        refresh_token: data.refresh_token || null,
         department: data.department || null,
         position: data.position || null,
       };
@@ -316,6 +317,7 @@ const handleGoogleLogin = async () => {
       email: data.email,
       provider: 'GOOGLE',
       token: data.token || null,
+      refresh_token: data.refresh_token || null,
       department: data.department || null,
       position: data.position || null,
     };

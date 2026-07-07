@@ -122,13 +122,21 @@ docker compose up -d
 - N+1 쿼리 제거 — 직원별 반복 쿼리 → 단일 쿼리 + map 처리
 - AI 분석 백그라운드 처리 — 출퇴근 버튼 즉시 응답, AI/Slack은 비동기 처리
 
+### Phase 7 — 인증 보안 강화
+- JWT Refresh Token 도입
+  - Access Token 만료: 24시간 → **1시간** 단축
+  - Refresh Token: 7일 만료, 재발급 시 rotation (새 refresh token 함께 발급)
+  - `token type` 필드로 access/refresh 혼용 공격 차단 (미들웨어 레벨)
+  - `/api/auth/refresh` 엔드포인트 추가
+  - Frontend axios 인터셉터 — 401 수신 시 자동 토큰 갱신 후 원래 요청 재시도
+  - 동시 다발 401 시 pending queue로 중복 갱신 방지
+
 ---
 
 ## 향후 계획
 
 - [ ] PWA 적용 (오프라인 지원, 홈 화면 추가)
 - [ ] 관리자 출퇴근 기록 수정/보정 기능
-- [ ] JWT Refresh Token 도입
 - [ ] pytest API 테스트 작성
 - [ ] GitHub Actions CI 파이프라인
 - [ ] 지각/조퇴 자동 감지 및 통계

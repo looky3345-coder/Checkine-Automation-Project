@@ -34,7 +34,10 @@ class UserGoogleSignup(BaseModel):
     email: EmailStr
     name: str
     picture: Optional[str] = None
-    invite_code: str = Field(..., alias="inviteCode") # 💡 프론트의 inviteCode를 매핑
+    invite_code: str = Field(..., alias="inviteCode")
 
     class Config:
         populate_by_name = True
+
+class RefreshTokenRequest(BaseModel):
+    refresh_token: str

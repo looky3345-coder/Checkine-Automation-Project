@@ -9,6 +9,7 @@ PUBLIC_PATHS = {
     "/api/auth/signup/invite",
     "/api/auth/google",
     "/api/auth/signup/google",
+    "/api/auth/refresh",
     "/api/health",
 }
 
@@ -49,6 +50,14 @@ class TenantMiddleware:
         try:
             payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         except Exception:
+            response = JSONResponse(
+                status_code=401,
+                content={"detail": "유효하지 않은 토큰입니다."}
+            )
+            await response(scope, receive, send)
+            return
+
+        if payload.get("type") == "refresh":
             response = JSONResponse(
                 status_code=401,
                 content={"detail": "유효하지 않은 토큰입니다."}
