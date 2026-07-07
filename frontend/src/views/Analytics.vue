@@ -283,6 +283,14 @@ const openPreview = async () => {
   }
 };
 
+const downloadPDF = () => {
+  if (!pdfUrl.value) return;
+  const a = document.createElement('a');
+  a.href = pdfUrl.value;
+  a.download = `AI_Report_${userName.value}_${new Date().toISOString().slice(0, 10)}.pdf`;
+  a.click();
+};
+
 // 2️⃣ 초기 데이터 로드 (onMounted)
 onMounted(async () => {
   if (!userId.value) return;
