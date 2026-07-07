@@ -9,7 +9,7 @@ import time
 import os
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 client = Groq(api_key=GROQ_API_KEY)
-MODEL_ID = "llama-3.3-70b-versatile"
+MODEL_ID = "gemma2-9b-it"
 
 SYSTEM_KO = "당신은 근태 관리 AI 'Checkine'입니다. 반드시 한국어로만 답변하세요. 영어, 러시아어, 중국어 등 다른 언어 사용은 절대 금지입니다."
 
