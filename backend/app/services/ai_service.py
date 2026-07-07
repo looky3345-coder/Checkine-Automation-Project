@@ -11,13 +11,18 @@ GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 client = Groq(api_key=GROQ_API_KEY)
 MODEL_ID = "llama-3.3-70b-versatile"
 
-def generate_with_retry(prompt, max_retries=5):
+SYSTEM_KO = "You are a helpful AI assistant. You must respond ONLY in Korean (한국어). Never use any other language including English, Russian, Chinese, or Japanese. Violation is not allowed."
+
+def generate_with_retry(prompt, max_retries=5, system_prompt=SYSTEM_KO):
     """429(rate limit) 에러 발생 시 최대 max_retries 만큼 재시도하는 래퍼 함수"""
     for attempt in range(max_retries):
         try:
             response = client.chat.completions.create(
                 model=MODEL_ID,
-                messages=[{"role": "user", "content": prompt}]
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": prompt}
+                ]
             )
             return response.choices[0].message.content.strip()
 
@@ -48,6 +53,12 @@ def analyze_commute_pattern(db: Session, user_id: int, current_time: datetime):
     current_minutes = current_time.hour * 60 + current_time.minute
     diff_minutes = current_minutes - avg_minutes
 
+    # 120분 초과 차이는 "매우 다른 시간"으로 처리 (이상값 방지)
+    if abs(diff_minutes) > 120:
+        diff_desc = f"평소와 매우 다른 시간에 {'늦게' if diff_minutes > 0 else '일찍'} 출근함"
+    else:
+        diff_desc = f"평소보다 {abs(int(diff_minutes))}분 {'늦게' if diff_minutes > 0 else '일찍'} 체크인함"
+
     yesterday_record = past_records[0]
     yesterday_context = "특이사항 없음"
     if yesterday_record.check_out_time:
@@ -60,18 +71,20 @@ def analyze_commute_pattern(db: Session, user_id: int, current_time: datetime):
 
     day_of_week = current_time.strftime("%A")
     prompt = f"""
-    너는 스마트 근태 관리 시스템 'Checkine'의 AI 매니저야. 
+    너는 스마트 근태 관리 시스템 'Checkine'의 AI 매니저야.
     오늘의 주인공은 파이썬을 주력으로 사용하는 'QA 엔지니어'이자 '자동화 스크립트 전문가'야.
 
     [상황 데이터]
     - 오늘 요일: {day_of_week}
-    - 평소보다: {abs(int(diff_minutes))}분 {'늦게' if diff_minutes > 0 else '일찍'} 체크인함
+    - 출근 상황: {diff_desc}
     - 어제 상황: {yesterday_context}
 
-    [출력 규칙]
-    1. 1~2문장의 유머러스한 대화체로 말해. (반말/존댓말 섞인 친근한 어투)
-    2. IT/개발/QA 용어를 하나 이상 섞어서 비유해. (예: 버그, asyncio, Selenium, 배포, 핫픽스, 롤백, 무한루프 등)
-    3. 이모지를 2개 이상 꼭 섞어줘.
+    [출력 규칙 — 반드시 모두 지킬 것]
+    1. 반드시 한국어로만 작성. 영어·러시아어·중국어 등 다른 언어 절대 금지.
+    2. 정확히 1~2문장만 작성. 2문장 초과 절대 금지.
+    3. 유머러스한 대화체 (반말/존댓말 섞인 친근한 어투).
+    4. IT/개발/QA 용어 하나 이상 비유로 포함. (예: 버그, Selenium, 배포, 핫픽스, 롤백 등)
+    5. 이모지 2~3개 포함.
     """
     try:
         return generate_with_retry(prompt)
@@ -95,14 +108,20 @@ def analyze_work_hours(db: Session, user_id: int, current_work_seconds: int):
 
     prompt = f"""
     너는 AI 비서 'Checkine'이야. 오늘 하루 고생한 QA 엔지니어에게 퇴근 인사를 해줘.
+
+    [근무 데이터]
     - 요일: {day_of_week}
     - 오늘 총 근무시간: {hours:.1f}시간
     - 평소보다 근무량 차이: {int(diff_minutes)}분
     - 슬랙 방해금지(DND) 사용 여부: {dnd_status}
     - 오늘 슬랙 상태창 메시지: {slack_metrics.get('status_text')}
 
-    위 데이터를 바탕으로 오늘의 '딥워크 몰입도'를 평가하는 퇴근 멘트를 짧게 한 문장으로 말해줘. 😊
-    추가 사항 : "만약 총 근무시간이 5시간 이하라면, 반차나 특별한 일정이 있었을 수 있으므로 '몰입도 부족'을 지적하기보다는 가벼운 안부를 묻는 방향으로 작성할 것."
+    [출력 규칙 — 반드시 모두 지킬 것]
+    1. 반드시 한국어로만 작성. 영어·러시아어 등 다른 언어 절대 금지.
+    2. 정확히 1문장만 작성. 절대 2문장 이상 금지.
+    3. 오늘의 '딥워크 몰입도'를 평가하는 퇴근 멘트로 작성.
+    4. 총 근무시간이 5시간 이하면 몰입도 부족 지적 금지 — 가벼운 안부 위주.
+    5. 이모지 1~2개 포함.
     """
     try:
         return generate_with_retry(prompt)
