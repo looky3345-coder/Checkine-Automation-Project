@@ -11,19 +11,22 @@ GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 client = Groq(api_key=GROQ_API_KEY)
 MODEL_ID = "llama-3.3-70b-versatile"
 
-SYSTEM_KO = "You are a helpful AI assistant. You must respond ONLY in Korean (한국어). Never use any other language including English, Russian, Chinese, or Japanese. Violation is not allowed."
+SYSTEM_KO = "당신은 근태 관리 AI 'Checkine'입니다. 반드시 한국어로만 답변하세요. 영어, 러시아어, 중국어 등 다른 언어 사용은 절대 금지입니다."
 
-def generate_with_retry(prompt, max_retries=5, system_prompt=SYSTEM_KO):
+def generate_with_retry(prompt, max_retries=5, system_prompt=SYSTEM_KO, max_tokens=None):
     """429(rate limit) 에러 발생 시 최대 max_retries 만큼 재시도하는 래퍼 함수"""
     for attempt in range(max_retries):
         try:
-            response = client.chat.completions.create(
+            kwargs = dict(
                 model=MODEL_ID,
                 messages=[
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": prompt}
                 ]
             )
+            if max_tokens:
+                kwargs["max_tokens"] = max_tokens
+            response = client.chat.completions.create(**kwargs)
             return response.choices[0].message.content.strip()
 
         except APIStatusError as e:
@@ -69,25 +72,20 @@ def analyze_commute_pattern(db: Session, user_id: int, current_time: datetime):
         else:
             yesterday_context = "어제 정상적으로 칼퇴근함"
 
-    day_of_week = current_time.strftime("%A")
-    prompt = f"""
-    너는 스마트 근태 관리 시스템 'Checkine'의 AI 매니저야.
-    오늘의 주인공은 파이썬을 주력으로 사용하는 'QA 엔지니어'이자 '자동화 스크립트 전문가'야.
+    요일_map = {"Monday": "월요일", "Tuesday": "화요일", "Wednesday": "수요일",
+               "Thursday": "목요일", "Friday": "금요일", "Saturday": "토요일", "Sunday": "일요일"}
+    day_of_week = 요일_map.get(current_time.strftime("%A"), current_time.strftime("%A"))
+    prompt = f"""오늘은 {day_of_week}이고, {diff_desc}, {yesterday_context}.
+이 상황에 맞는 출근 인사 메시지를 작성해줘.
 
-    [상황 데이터]
-    - 오늘 요일: {day_of_week}
-    - 출근 상황: {diff_desc}
-    - 어제 상황: {yesterday_context}
-
-    [출력 규칙 — 반드시 모두 지킬 것]
-    1. 반드시 한국어로만 작성. 영어·러시아어·중국어 등 다른 언어 절대 금지.
-    2. 정확히 1~2문장만 작성. 2문장 초과 절대 금지.
-    3. 유머러스한 대화체 (반말/존댓말 섞인 친근한 어투).
-    4. IT/개발/QA 용어 하나 이상 비유로 포함. (예: 버그, Selenium, 배포, 핫픽스, 롤백 등)
-    5. 이모지 2~3개 포함.
-    """
+규칙:
+- 한국어만 사용 (영어 단어 포함 금지)
+- 딱 2문장만 작성
+- IT/QA 용어 비유 1개 포함 (버그, 배포, 롤백, Selenium 등)
+- 이모지 2개 포함
+- 숫자(분, 시간 등)를 임의로 추가하지 말 것"""
     try:
-        return generate_with_retry(prompt)
+        return generate_with_retry(prompt, max_tokens=120)
     except Exception as e:
         print(f"GEMINI ERROR: {str(e)}")
         return "AI 매니저가 잠시 디버깅 중이에요! 🛠️ 곧 위트 있는 분석을 가져올게요."
@@ -106,25 +104,22 @@ def analyze_work_hours(db: Session, user_id: int, current_work_seconds: int):
     slack_metrics = get_today_deep_work_metrics() or {"dnd_active": False, "status_text": ""}
     dnd_status = "Used Deepwork" if slack_metrics.get("dnd_active") else "Not Used"
 
-    prompt = f"""
-    너는 AI 비서 'Checkine'이야. 오늘 하루 고생한 QA 엔지니어에게 퇴근 인사를 해줘.
+    요일_map = {"Monday": "월요일", "Tuesday": "화요일", "Wednesday": "수요일",
+               "Thursday": "목요일", "Friday": "금요일", "Saturday": "토요일", "Sunday": "일요일"}
+    day_of_week = 요일_map.get(day_of_week, day_of_week)
+    work_summary = f"오늘 {hours:.1f}시간 근무"
+    if hours <= 5:
+        work_summary += " (반차 또는 단축 근무 가능성)"
+    prompt = f"""{day_of_week}, {work_summary}, 딥워크 집중 여부: {dnd_status}, 슬랙 상태: {slack_metrics.get('status_text') or '없음'}.
+이 QA 엔지니어에게 퇴근 인사 메시지를 작성해줘.
 
-    [근무 데이터]
-    - 요일: {day_of_week}
-    - 오늘 총 근무시간: {hours:.1f}시간
-    - 평소보다 근무량 차이: {int(diff_minutes)}분
-    - 슬랙 방해금지(DND) 사용 여부: {dnd_status}
-    - 오늘 슬랙 상태창 메시지: {slack_metrics.get('status_text')}
-
-    [출력 규칙 — 반드시 모두 지킬 것]
-    1. 반드시 한국어로만 작성. 영어·러시아어 등 다른 언어 절대 금지.
-    2. 정확히 1문장만 작성. 절대 2문장 이상 금지.
-    3. 오늘의 '딥워크 몰입도'를 평가하는 퇴근 멘트로 작성.
-    4. 총 근무시간이 5시간 이하면 몰입도 부족 지적 금지 — 가벼운 안부 위주.
-    5. 이모지 1~2개 포함.
-    """
+규칙:
+- 한국어만 사용 (영어 단어 포함 금지)
+- 딱 1문장만 작성
+- 근무시간이 5시간 이하면 몰입도 지적 금지
+- 이모지 1~2개 포함"""
     try:
-        return generate_with_retry(prompt)
+        return generate_with_retry(prompt, max_tokens=80)
     except Exception as e:
         print(f"GEMINI ERROR: {str(e)}")
         return "AI 매니저가 잠시 디버깅 중이에요! 🛠️ 곧 위트 있는 분석을 가져올게요."
