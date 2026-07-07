@@ -131,7 +131,7 @@ docker compose up -d
   - Frontend axios 인터셉터 — 401 수신 시 자동 토큰 갱신 후 원래 요청 재시도
   - 동시 다발 401 시 pending queue로 중복 갱신 방지
 
-### Phase 8 — UX 개선 및 버그 수정
+### Phase 8 — UX 개선 및 AI 메시지 품질 개선
 - AI 출퇴근 메시지 자동 표시
   - BackgroundTask로 생성되는 AI 메시지를 polling으로 수신 (3초 간격, 최대 45초)
   - 출근/퇴근 직후 메시지 생성 완료 시 자동으로 화면에 표시
@@ -144,6 +144,12 @@ docker compose up -d
   - `downloadPDF` 함수 미정의 오류 수정
   - `alert()` 3개 → 토스트 알림 교체
   - 통계 데이터 로드 실패 시 toast 알림 추가
+- AI 메시지 품질 개선
+  - AI 모델 `llama-3.3-70b-versatile` → `llama-3.1-8b-instant` 교체 (지시 이탈 최소화)
+  - System role 한국어 전용 지시 추가 (러시아어·한자 혼용 방지)
+  - Few-shot 예시 기반 프롬프트로 전환 (따옴표·1인칭 표현 금지)
+  - 출근 시각 이상값(120분 초과) 클램핑 처리
+  - `max_tokens` 제한으로 메시지 길이 강제 제어
 
 ---
 
