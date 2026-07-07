@@ -75,15 +75,25 @@ def analyze_commute_pattern(db: Session, user_id: int, current_time: datetime):
     요일_map = {"Monday": "월요일", "Tuesday": "화요일", "Wednesday": "수요일",
                "Thursday": "목요일", "Friday": "금요일", "Saturday": "토요일", "Sunday": "일요일"}
     day_of_week = 요일_map.get(current_time.strftime("%A"), current_time.strftime("%A"))
-    prompt = f"""오늘은 {day_of_week}이고, {diff_desc}, {yesterday_context}.
-이 상황에 맞는 출근 인사 메시지를 작성해줘.
+    prompt = f"""아래 [출력 예시]와 똑같은 스타일로, [상황]에 맞는 출근 인사를 작성해.
 
-규칙:
-- 한국어만 사용 (영어 단어 포함 금지)
-- 딱 2문장만 작성
-- IT/QA 용어 비유 1개 포함 (버그, 배포, 롤백, Selenium 등)
-- 이모지 2개 포함
-- 숫자(분, 시간 등)를 임의로 추가하지 말 것"""
+[출력 예시 — 이 형식을 반드시 따를 것]
+예시1: "오늘은 목요일인데 이렇게 일찍 출근하다니, 완전 자동화 배포 스크립트급이야! 🚀 오늘도 버그 없이 순항하길 바랄게! 😄"
+예시2: "수요일 아침부터 핫픽스 올리듯 빠르게 등장했네, 역시 QA 장인답다! ⚡ 오늘 하루도 롤백 없는 하루 되길! 🙌"
+예시3: "평소보다 조금 늦었지만 Selenium처럼 정확하게 제시간에 나타났어! 😎 오늘도 꼼꼼한 하루 기대할게! 🎯"
+
+[절대 하면 안 되는 것]
+- 영어 단어를 문장 중간에 섞기 ("Already", "Keep going" 등)
+- 한자나 일본어 섞기 ("突然", "自動" 등)
+- 숫자(몇 분, 몇 시간)를 임의로 만들어 넣기
+- 3문장 이상 작성
+
+[상황]
+- 요일: {day_of_week}
+- 출근 상황: {diff_desc}
+- 어제 상황: {yesterday_context}
+
+위 상황에 맞게 예시와 같은 스타일로 딱 2문장만 작성해:"""
     try:
         return generate_with_retry(prompt, max_tokens=120)
     except Exception as e:
@@ -110,14 +120,25 @@ def analyze_work_hours(db: Session, user_id: int, current_work_seconds: int):
     work_summary = f"오늘 {hours:.1f}시간 근무"
     if hours <= 5:
         work_summary += " (반차 또는 단축 근무 가능성)"
-    prompt = f"""{day_of_week}, {work_summary}, 딥워크 집중 여부: {dnd_status}, 슬랙 상태: {slack_metrics.get('status_text') or '없음'}.
-이 QA 엔지니어에게 퇴근 인사 메시지를 작성해줘.
+    prompt = f"""아래 [출력 예시]와 똑같은 스타일로, [상황]에 맞는 퇴근 인사를 작성해.
 
-규칙:
-- 한국어만 사용 (영어 단어 포함 금지)
-- 딱 1문장만 작성
-- 근무시간이 5시간 이하면 몰입도 지적 금지
-- 이모지 1~2개 포함"""
+[출력 예시 — 이 형식을 반드시 따를 것]
+예시1: "오늘도 버그 없이 전 기능을 배포한 것처럼 완벽한 하루였어, 수고했어! 🌙"
+예시2: "딥워크 모드로 집중한 덕분에 오늘 하루 무결점 릴리즈 성공, 퇴근하자! 🎉"
+예시3: "오늘은 일찍 마무리하는 날이네, 내일을 위한 재충전 타임이야! 😊"
+
+[절대 하면 안 되는 것]
+- 영어 단어를 문장 중간에 섞기
+- 한자나 일본어 섞기
+- 2문장 이상 작성
+
+[상황]
+- 요일: {day_of_week}
+- {work_summary}
+- 딥워크 집중 여부: {'집중함' if dnd_status == 'Used Deepwork' else '집중 안 함'}
+- 슬랙 상태창: {slack_metrics.get('status_text') or '없음'}
+
+위 상황에 맞게 예시와 같은 스타일로 딱 1문장만 작성해:"""
     try:
         return generate_with_retry(prompt, max_tokens=80)
     except Exception as e:
