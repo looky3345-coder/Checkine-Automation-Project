@@ -222,6 +222,27 @@ let workTimerInterval = null;
 const checkInAiMessage = ref("");
 const checkOutAiMessage = ref("");
 const isLoading = ref(false);
+let aiPollInterval = null;
+
+const pollAiMessage = (type) => {
+  if (aiPollInterval) clearInterval(aiPollInterval);
+  let tries = 0;
+  aiPollInterval = setInterval(async () => {
+    tries++;
+    try {
+      const res = await http.get(`/api/attendance/today/${userId.value}`);
+      const record = res.data.record;
+      if (type === 'in' && record?.check_in_message) {
+        checkInAiMessage.value = record.check_in_message;
+        clearInterval(aiPollInterval);
+      } else if (type === 'out' && record?.check_out_message) {
+        checkOutAiMessage.value = record.check_out_message;
+        clearInterval(aiPollInterval);
+      }
+    } catch { /* ignore */ }
+    if (tries >= 15) clearInterval(aiPollInterval); // 최대 45초
+  }, 3000);
+};
 
 const showCheckoutModal = ref(false);
 const checkoutMemo = ref("");
@@ -347,6 +368,8 @@ const clockIn = async () => {
 
     if (data.record.check_in_message) {
       checkInAiMessage.value = data.record.check_in_message;
+    } else {
+      pollAiMessage('in');
     }
 
     startWorkTimer(ciDate);
@@ -384,7 +407,8 @@ const confirmClockOut = async () => {
     const data = res.data;
     showCheckoutModal.value = false;
 
-    await fetchTodayStatus(); // 화면 데이터 최신화
+    await fetchTodayStatus();
+    if (!checkOutAiMessage.value) pollAiMessage('out');
 
   } catch (error) {
     const errorMsg = error.response?.data?.detail || "퇴근 처리 중 문제가 발생했습니다.";
@@ -417,6 +441,7 @@ onUnmounted(() => {
   if (timerInterval) clearInterval(timerInterval);
   if (workTimerInterval) clearInterval(workTimerInterval);
   if (networkInterval) clearInterval(networkInterval);
+  if (aiPollInterval) clearInterval(aiPollInterval);
   window.removeEventListener('online', checkNetworkStatus);
   window.removeEventListener('offline', () => { isConnected.value = false; });
 });
