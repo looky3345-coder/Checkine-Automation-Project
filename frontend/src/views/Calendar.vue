@@ -33,8 +33,9 @@
       <div
         class="lg:col-span-4 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-3 md:p-6 shadow-sm transition-colors">
         <div class="grid grid-cols-7 mb-2 md:mb-4">
-          <div v-for="day in ['일', '월', '화', '수', '목', '금', '토']" :key="day"
-            class="text-center text-[10px] md:text-xs font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider py-1 md:py-2 transition-colors">
+          <div v-for="(day, i) in ['일', '월', '화', '수', '목', '금', '토']" :key="day"
+            class="text-center text-[10px] md:text-xs font-bold uppercase tracking-wider py-1 md:py-2 transition-colors"
+            :class="i === 0 ? 'text-red-400 dark:text-red-400' : i === 6 ? 'text-blue-400 dark:text-blue-400' : 'text-zinc-400 dark:text-zinc-500'">
             {{ day }}
           </div>
         </div>
@@ -48,12 +49,10 @@
               isToday(date) ? 'bg-zinc-50 dark:bg-zinc-700/50 border border-zinc-100 dark:border-zinc-600' : '',
               selectedDate === date ? 'ring-2 ring-blue-500 bg-blue-50 dark:bg-blue-900/40' : ''
             ]">
-            <!-- 💡 수정 5: 날짜 숫자 크기를 모바일에선 약간 작게 -->
             <span class="text-xs md:text-sm font-medium transition-colors"
-              :class="selectedDate === date ? 'text-blue-600 dark:text-blue-400' : 'text-zinc-700 dark:text-zinc-300'">
+              :class="selectedDate === date ? 'text-blue-600 dark:text-blue-400' : getDayOfWeek(date) === 0 ? 'text-red-400 dark:text-red-400' : getDayOfWeek(date) === 6 ? 'text-blue-400 dark:text-blue-400' : 'text-zinc-700 dark:text-zinc-300'">
               {{ date }}
             </span>
-            <!-- 💡 기록 있음 표시(점) 크기 약간 조절 -->
             <div v-if="hasRecord(date)"
               class="mt-0.5 md:mt-1 size-1 md:size-1.5 rounded-full bg-blue-500 dark:bg-blue-400 transition-colors"></div>
           </div>
@@ -67,11 +66,14 @@
           <h3 class="text-sm md:text-base font-bold text-zinc-800 dark:text-zinc-100 flex items-center gap-2 mb-4 md:mb-6 transition-colors">
             <CalendarIcon class="size-4 md:size-5 text-blue-500 dark:text-blue-400" />
             {{ currentYear }}-{{ currentMonth.toString().padStart(2, '0') }}-{{ selectedDate.toString().padStart(2, '0') }} 기록
+            <span v-if="currentRecord?.status === 'WORKING'"
+              class="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 animate-pulse">
+              업무 중
+            </span>
           </h3>
 
           <div v-if="currentRecord" class="space-y-4 md:space-y-6 flex-1">
             <div class="grid grid-cols-2 gap-3 md:gap-4">
-              <!-- 💡 수정 6: 출퇴근 카드 내부 패딩(p-3) 및 글자 크기 반응형 조절 -->
               <div
                 class="bg-zinc-50 dark:bg-zinc-800/80 p-3 md:p-4 rounded-xl border border-zinc-100 dark:border-zinc-700 text-center transition-colors">
                 <p class="text-[10px] md:text-[11px] font-bold text-zinc-400 dark:text-zinc-500 uppercase mb-1">출근 시간</p>
@@ -82,6 +84,12 @@
                 <p class="text-[10px] md:text-[11px] font-bold text-zinc-400 dark:text-zinc-500 uppercase mb-1">퇴근 시간</p>
                 <p class="text-lg md:text-xl font-bold text-zinc-800 dark:text-zinc-100">{{ currentRecord.check_out_time || '--:--' }}</p>
               </div>
+            </div>
+
+            <div v-if="currentRecord.status === 'DONE' && currentRecord.work_seconds"
+              class="bg-zinc-50 dark:bg-zinc-800/80 p-3 md:p-4 rounded-xl border border-zinc-100 dark:border-zinc-700 text-center transition-colors">
+              <p class="text-[10px] md:text-[11px] font-bold text-zinc-400 dark:text-zinc-500 uppercase mb-1">총 근무 시간</p>
+              <p class="text-lg md:text-xl font-bold text-zinc-800 dark:text-zinc-100">{{ formatWorkTime(currentRecord.work_seconds) }}</p>
             </div>
 
             <!-- 💡 수정 7: AI 분석 메시지 박스 패딩 및 텍스트 밸런스 조정 -->
@@ -191,6 +199,18 @@ const isToday = (date) => {
   return today.getFullYear() === currentYear.value &&
     today.getMonth() + 1 === currentMonth.value &&
     today.getDate() === date;
+};
+
+const getDayOfWeek = (date) => {
+  return new Date(currentYear.value, currentMonth.value - 1, date).getDay();
+};
+
+const formatWorkTime = (seconds) => {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  if (h === 0) return `${m}분`;
+  if (m === 0) return `${h}시간`;
+  return `${h}시간 ${m}분`;
 };
 
 watch([currentYear, currentMonth], () => { fetchRecords(); });
