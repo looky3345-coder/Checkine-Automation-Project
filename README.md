@@ -162,9 +162,18 @@ docker compose up -d
 
 ---
 
+### Phase 10 — 관리자 출퇴근 기록 수정/보정
+
+- `PATCH /api/admin/attendance/{id}` 엔드포인트 추가
+- 관리자가 직원의 출근/퇴근 시간 직접 수정 가능
+- 수정 시 `work_seconds` 자동 재계산, 상태(WORKING/DONE) 자동 갱신
+- 지각/조퇴 플래그 수동 토글 지원
+- 직원 관리 페이지에 수정 버튼 및 모달 UI 추가
+
+---
+
 ## 향후 계획
 
 - [ ] PWA 적용 (오프라인 지원, 홈 화면 추가)
-- [ ] 관리자 출퇴근 기록 수정/보정 기능
 - [ ] pytest API 테스트 작성
 - [ ] GitHub Actions CI 파이프라인
