@@ -2,6 +2,8 @@
 
 > AI가 근무 패턴을 분석하고 Slack으로 리포트를 전송하는 B2B SaaS 근태 관리 서비스
 
+**서비스 주소:** https://checkine.org
+
 ---
 
 ## 기술 스택
