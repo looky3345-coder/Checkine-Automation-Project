@@ -151,6 +151,15 @@ docker compose up -d
   - 출근 시각 이상값(120분 초과) 클램핑 처리
   - `max_tokens` 제한으로 메시지 길이 강제 제어
 
+### Phase 9 — 지각/조퇴 자동 감지 및 통계
+
+- 사업장별 근무 시간 설정 (`work_start_time` / `work_end_time`, 기본 09:00~18:00)
+- 출근 시 기준 시간 초과 → `is_late` 자동 감지
+- 퇴근 시 기준 시간 이전 → `is_early_leave` 자동 감지
+- 관리자 페이지에서 근무 시간 설정 UI 추가 (`PATCH /api/admin/branch/schedule`)
+- 캘린더: 날짜 셀에 지각(빨간 점) / 조퇴(주황 점) 표시, 상세 패널에 지각/조퇴 배지 추가
+- 통계 페이지: 이달 지각/조퇴 횟수 카드 추가
+
 ---
 
 ## 향후 계획
@@ -159,4 +168,3 @@ docker compose up -d
 - [ ] 관리자 출퇴근 기록 수정/보정 기능
 - [ ] pytest API 테스트 작성
 - [ ] GitHub Actions CI 파이프라인
-- [ ] 지각/조퇴 자동 감지 및 통계
