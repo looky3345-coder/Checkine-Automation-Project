@@ -43,6 +43,12 @@ class ScheduleUpdate(BaseModel):
     work_start_time: str
     work_end_time: str
 
+class AttendanceUpdate(BaseModel):
+    check_in_time: str
+    check_out_time: str
+    is_late: bool = False
+    is_early_leave: bool = False
+
 
 @router.get("/users/today")
 def get_all_users_today(db: Session = Depends(get_db), _=Depends(require_admin)):
@@ -91,6 +97,11 @@ def delete_branch_location(db: Session = Depends(get_db), _=Depends(require_admi
 @router.patch("/branch/schedule")
 def update_branch_schedule(body: ScheduleUpdate, db: Session = Depends(get_db), _=Depends(require_admin)):
     return admin_service.update_branch_schedule(db, body.work_start_time, body.work_end_time)
+
+
+@router.patch("/attendance/{attendance_id}")
+def update_attendance(attendance_id: int, body: AttendanceUpdate, db: Session = Depends(get_db), _=Depends(require_admin)):
+    return admin_service.update_attendance_record(db, attendance_id, body.check_in_time, body.check_out_time, body.is_late, body.is_early_leave)
 
 
 @router.get("/geocode")

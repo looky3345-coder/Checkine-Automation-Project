@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from utils.kst import get_kst_now
 from crud import crud_user, crud_attendance
 import uuid
+from datetime import datetime
 from models.branch import Branch
 from models.user import User
 from core.tenant import current_branch_id
@@ -21,11 +22,42 @@ def get_today_users_status(db: Session):
             "email": u.email,
             "picture": u.picture,
             "status": records_map[u.id].status if u.id in records_map else "BEFORE_WORK",
+            "attendance_id": records_map[u.id].id if u.id in records_map else None,
             "check_in_time": records_map[u.id].check_in_time.strftime("%H:%M") if u.id in records_map and records_map[u.id].check_in_time else "--:--",
             "check_out_time": records_map[u.id].check_out_time.strftime("%H:%M") if u.id in records_map and records_map[u.id].check_out_time else "--:--",
+            "work_seconds": records_map[u.id].work_seconds if u.id in records_map else 0,
+            "is_late": records_map[u.id].is_late if u.id in records_map else False,
+            "is_early_leave": records_map[u.id].is_early_leave if u.id in records_map else False,
         }
         for u in users
     ]
+
+def update_attendance_record(db: Session, attendance_id: int, check_in_time: str, check_out_time: str, is_late: bool, is_early_leave: bool):
+    record = crud_attendance.get_attendance_by_id(db, attendance_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="출퇴근 기록을 찾을 수 없습니다.")
+
+    today_str = record.date
+    base_date = datetime.strptime(today_str, "%Y-%m-%d")
+
+    h_in, m_in = map(int, check_in_time.split(":"))
+    record.check_in_time = base_date.replace(hour=h_in, minute=m_in, second=0)
+
+    if check_out_time and check_out_time != "--:--":
+        h_out, m_out = map(int, check_out_time.split(":"))
+        record.check_out_time = base_date.replace(hour=h_out, minute=m_out, second=0)
+        record.work_seconds = max(0, int((record.check_out_time - record.check_in_time).total_seconds()))
+        record.status = "DONE"
+    else:
+        record.check_out_time = None
+        record.work_seconds = 0
+        record.status = "WORKING"
+
+    record.is_late = is_late
+    record.is_early_leave = is_early_leave
+    db.commit()
+    return {"message": "출퇴근 기록이 수정되었습니다."}
+
 
 def get_branch_info(db: Session):
     bid = current_branch_id.get()

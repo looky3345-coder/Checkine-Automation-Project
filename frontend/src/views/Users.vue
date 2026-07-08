@@ -61,11 +61,12 @@
               <th class="p-3 md:p-4 text-[10px] md:text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">출근 시간</th>
               <th class="p-3 md:p-4 text-[10px] md:text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">퇴근 시간</th>
               <th class="p-3 md:p-4 text-[10px] md:text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">근무 시간</th>
+              <th class="p-3 md:p-4 text-[10px] md:text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">관리</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-zinc-100 dark:divide-zinc-700/50">
             <tr v-if="users.length === 0" class="bg-white dark:bg-zinc-800 transition-colors">
-              <td colspan="5" class="p-6 md:p-8 text-center text-xs md:text-sm text-zinc-400 dark:text-zinc-500">등록된 팀원이 없습니다.</td>
+              <td colspan="6" class="p-6 md:p-8 text-center text-xs md:text-sm text-zinc-400 dark:text-zinc-500">등록된 팀원이 없습니다.</td>
             </tr>
             <tr v-for="user in users" :key="user.id"
               class="bg-white dark:bg-zinc-800 hover:bg-zinc-50/50 dark:hover:bg-zinc-700/30 transition-colors">
@@ -95,27 +96,136 @@
               </td>
 
               <!-- 시간 텍스트 영역 -->
-              <td class="p-3 md:p-4 text-xs md:text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ user.check_in_time }}</td>
-              <td class="p-3 md:p-4 text-xs md:text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ user.check_out_time }}</td>
+              <td class="p-3 md:p-4 text-xs md:text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                {{ user.check_in_time }}
+                <span v-if="user.is_late" class="ml-1 text-[10px] font-bold text-red-500">지각</span>
+              </td>
+              <td class="p-3 md:p-4 text-xs md:text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                {{ user.check_out_time }}
+                <span v-if="user.is_early_leave" class="ml-1 text-[10px] font-bold text-amber-500">조퇴</span>
+              </td>
 
               <td class="p-3 md:p-4 text-xs md:text-sm text-zinc-500 dark:text-zinc-400">
                 {{ user.work_seconds > 0 ? (user.work_seconds / 3600).toFixed(1) + '시간' : '-' }}
+              </td>
+
+              <td class="p-3 md:p-4">
+                <button v-if="user.attendance_id" @click="openEditModal(user)"
+                  class="text-[10px] md:text-xs px-2 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-600 transition-colors font-medium">
+                  수정
+                </button>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
     </div>
+    <!-- 출퇴근 기록 수정 모달 -->
+    <div v-if="editTarget" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+      <div class="bg-white dark:bg-zinc-900 rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-zinc-800 dark:text-zinc-100">출퇴근 기록 수정</h3>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{{ editTarget.name }} · 오늘</p>
+          </div>
+          <button @click="editTarget = null" class="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200">
+            <X class="size-5" />
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase mb-1 block">출근 시간</label>
+            <input type="time" v-model="editForm.check_in_time"
+              class="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase mb-1 block">퇴근 시간</label>
+            <input type="time" v-model="editForm.check_out_time"
+              class="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div class="flex gap-4">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" v-model="editForm.is_late" class="rounded" />
+            <span class="text-sm text-zinc-700 dark:text-zinc-300">지각</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" v-model="editForm.is_early_leave" class="rounded" />
+            <span class="text-sm text-zinc-700 dark:text-zinc-300">조퇴</span>
+          </label>
+        </div>
+
+        <div class="flex gap-3 pt-2">
+          <button @click="editTarget = null"
+            class="flex-1 py-2.5 text-sm font-bold rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors">
+            취소
+          </button>
+          <button @click="saveEdit" :disabled="isSaving"
+            class="flex-1 py-2.5 text-sm font-bold rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-colors disabled:opacity-50">
+            {{ isSaving ? '저장 중...' : '저장' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 토스트 -->
+    <Transition name="toast">
+      <div v-if="toast.show"
+        class="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-bold text-white flex items-center gap-2"
+        :class="toast.type === 'success' ? 'bg-emerald-600' : 'bg-red-600'">
+        {{ toast.message }}
+      </div>
+    </Transition>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
-import { Users, Briefcase, RefreshCw } from 'lucide-vue-next';
+import { Users, Briefcase, RefreshCw, X } from 'lucide-vue-next';
 import http from '@/api/axios'
 
 const users = ref([]);
 const isLoading = ref(false);
+const isSaving = ref(false);
+const editTarget = ref(null);
+const editForm = ref({ check_in_time: '', check_out_time: '', is_late: false, is_early_leave: false });
+const toast = ref({ show: false, message: '', type: 'success' });
+
+const showToast = (message, type = 'success') => {
+  toast.value = { show: true, message, type };
+  setTimeout(() => { toast.value.show = false; }, 3000);
+};
+
+const openEditModal = (user) => {
+  editTarget.value = user;
+  editForm.value = {
+    check_in_time: user.check_in_time !== '--:--' ? user.check_in_time : '',
+    check_out_time: user.check_out_time !== '--:--' ? user.check_out_time : '',
+    is_late: user.is_late || false,
+    is_early_leave: user.is_early_leave || false,
+  };
+};
+
+const saveEdit = async () => {
+  isSaving.value = true;
+  try {
+    await http.patch(`/api/admin/attendance/${editTarget.value.attendance_id}`, {
+      check_in_time: editForm.value.check_in_time,
+      check_out_time: editForm.value.check_out_time || '--:--',
+      is_late: editForm.value.is_late,
+      is_early_leave: editForm.value.is_early_leave,
+    });
+    editTarget.value = null;
+    showToast('출퇴근 기록이 수정되었습니다.');
+    await fetchUsers();
+  } catch {
+    showToast('수정에 실패했습니다.', 'error');
+  } finally {
+    isSaving.value = false;
+  }
+};
 
 // 상대경로(/static/...)를 절대경로로 변환 (업로드된 프로필 사진 처리)
 const resolveProfilePicture = (picture) => {
