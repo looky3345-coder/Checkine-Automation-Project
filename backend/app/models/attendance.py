@@ -1,4 +1,4 @@
-from sqlalchemy import Column, ForeignKeyConstraint, Integer, String, DateTime, Text, ForeignKey, UniqueConstraint
+from sqlalchemy import Column, ForeignKeyConstraint, Integer, String, DateTime, Text, ForeignKey, UniqueConstraint, Boolean
 from .base import HasBranchColumn, Base
 import datetime
 
@@ -18,3 +18,5 @@ class Attendance(Base, HasBranchColumn):
     check_in_message = Column(Text, nullable=True)
     check_out_message = Column(Text, nullable=True)
     daily_memo = Column(Text, nullable=True)
+    is_late = Column(Boolean, default=False)
+    is_early_leave = Column(Boolean, default=False)

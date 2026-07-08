@@ -13,3 +13,5 @@ class Branch(Base):
     latitude = Column(Float, nullable=True, default=None)
     longitude = Column(Float, nullable=True, default=None)
     radius = Column(Integer, nullable=True, default=300)  # 미터 단위
+    work_start_time = Column(String(5), default="09:00")
+    work_end_time = Column(String(5), default="18:00")

@@ -263,6 +263,8 @@ const summaryItems = computed(() => {
     { label: "평균 출근", value: s.avg_check_in, icon: Clock, color: "text-blue-500" },
     { label: "총 근무", value: `${s.total_work_hours}h`, icon: Zap, color: "text-amber-500" },
     { label: "평균 근무", value: `${s.avg_work_hours}h`, icon: BarChart3, color: "text-green-500" },
+    { label: "지각", value: `${s.late_count ?? 0}회`, icon: AlertTriangle, color: "text-red-500" },
+    { label: "조퇴", value: `${s.early_leave_count ?? 0}회`, icon: AlertTriangle, color: "text-amber-500" },
   ];
 });
 

@@ -66,6 +66,24 @@
         </div>
       </div>
 
+      <!-- 근무 시간 설정 섹션 -->
+      <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl shadow-sm p-4 md:p-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-zinc-700 dark:text-zinc-300 mb-1">근무 시간 설정</h2>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400">
+              출근 기준: <span class="font-medium text-zinc-700 dark:text-zinc-300">{{ branchInfo.work_start_time || '09:00' }}</span>
+              &nbsp;/&nbsp; 퇴근 기준: <span class="font-medium text-zinc-700 dark:text-zinc-300">{{ branchInfo.work_end_time || '18:00' }}</span>
+              <span class="ml-2 text-amber-500 font-medium">● 지각/조퇴 자동 감지 기준</span>
+            </p>
+          </div>
+          <button @click="showScheduleModal = true"
+            class="text-xs px-3 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-600 transition-colors font-medium">
+            시간 수정
+          </button>
+        </div>
+      </div>
+
       <!-- 직원 목록 -->
       <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl shadow-sm overflow-hidden">
         <div class="p-4 md:p-5 border-b border-zinc-200 dark:border-zinc-700 flex items-center justify-between">
@@ -272,6 +290,41 @@
       </div>
     </div>
 
+    <!-- 근무 시간 설정 모달 -->
+    <div v-if="showScheduleModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+      <div class="bg-white dark:bg-zinc-900 rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-zinc-800 dark:text-zinc-100">근무 시간 설정</h3>
+          <button @click="showScheduleModal = false" class="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200">
+            <X class="size-5" />
+          </button>
+        </div>
+        <p class="text-xs text-zinc-500 dark:text-zinc-400">설정한 시간 기준으로 지각/조퇴를 자동 감지합니다.</p>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase mb-1 block">출근 기준 시간</label>
+            <input type="time" v-model="scheduleForm.work_start_time"
+              class="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase mb-1 block">퇴근 기준 시간</label>
+            <input type="time" v-model="scheduleForm.work_end_time"
+              class="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+        <div class="flex gap-3 pt-2">
+          <button @click="showScheduleModal = false"
+            class="flex-1 py-2.5 text-sm font-bold rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors">
+            취소
+          </button>
+          <button @click="saveSchedule" :disabled="isSavingSchedule"
+            class="flex-1 py-2.5 text-sm font-bold rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-colors disabled:opacity-50">
+            {{ isSavingSchedule ? '저장 중...' : '저장' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- 위치 설정 모달 -->
     <div v-if="showLocationModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
       <div class="bg-white dark:bg-zinc-900 rounded-2xl shadow-xl w-full max-w-lg p-6 space-y-4">
@@ -403,6 +456,10 @@ const removeTarget = ref(null);
 const editTarget = ref(null);
 const editForm = ref({ role: 'USER', department: '', position: '' });
 
+const showScheduleModal = ref(false);
+const isSavingSchedule = ref(false);
+const scheduleForm = ref({ work_start_time: '09:00', work_end_time: '18:00' });
+
 const toast = ref({ show: false, message: '', type: 'success' });
 
 const stats = computed(() => [
@@ -435,6 +492,8 @@ const fetchData = async () => {
     ]);
     branchInfo.value = branchRes.data;
     members.value = membersRes.data;
+    scheduleForm.value.work_start_time = branchRes.data.work_start_time || '09:00';
+    scheduleForm.value.work_end_time = branchRes.data.work_end_time || '18:00';
   } catch (e) {
     showToast('데이터를 불러오는데 실패했습니다.', 'error');
   } finally {
@@ -637,6 +696,21 @@ const useCurrentLocation = () => {
     },
     { timeout: 10000, enableHighAccuracy: true }
   );
+};
+
+const saveSchedule = async () => {
+  isSavingSchedule.value = true;
+  try {
+    await http.patch('/api/admin/branch/schedule', scheduleForm.value);
+    branchInfo.value.work_start_time = scheduleForm.value.work_start_time;
+    branchInfo.value.work_end_time = scheduleForm.value.work_end_time;
+    showScheduleModal.value = false;
+    showToast('근무 시간이 저장되었습니다.');
+  } catch {
+    showToast('저장에 실패했습니다.', 'error');
+  } finally {
+    isSavingSchedule.value = false;
+  }
 };
 
 const saveLocation = async () => {

@@ -39,6 +39,10 @@ class LocationUpdate(BaseModel):
     longitude: float
     radius: int = 300
 
+class ScheduleUpdate(BaseModel):
+    work_start_time: str
+    work_end_time: str
+
 
 @router.get("/users/today")
 def get_all_users_today(db: Session = Depends(get_db), _=Depends(require_admin)):
@@ -82,6 +86,11 @@ def update_branch_location(body: LocationUpdate, db: Session = Depends(get_db), 
 @router.delete("/branch/location")
 def delete_branch_location(db: Session = Depends(get_db), _=Depends(require_admin)):
     return admin_service.update_branch_location(db, None, None, 300)
+
+
+@router.patch("/branch/schedule")
+def update_branch_schedule(body: ScheduleUpdate, db: Session = Depends(get_db), _=Depends(require_admin)):
+    return admin_service.update_branch_schedule(db, body.work_start_time, body.work_end_time)
 
 
 @router.get("/geocode")

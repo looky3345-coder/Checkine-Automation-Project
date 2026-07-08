@@ -15,10 +15,27 @@ from services.ai_service import (
     generate_weekly_scrum_report
 )
 
+def _get_branch(db: Session) -> Branch:
+    branch_id = current_branch_id.get()
+    return db.query(Branch).filter(Branch.id == branch_id).first()
+
+def _detect_late(branch: Branch, check_in_time: datetime) -> bool:
+    if not branch or not branch.work_start_time:
+        return False
+    h, m = map(int, branch.work_start_time.split(":"))
+    work_start = check_in_time.replace(hour=h, minute=m, second=0, microsecond=0)
+    return check_in_time > work_start
+
+def _detect_early_leave(branch: Branch, check_out_time: datetime) -> bool:
+    if not branch or not branch.work_end_time:
+        return False
+    h, m = map(int, branch.work_end_time.split(":"))
+    work_end = check_out_time.replace(hour=h, minute=m, second=0, microsecond=0)
+    return check_out_time < work_end
+
 def _validate_location(db: Session, latitude: float, longitude: float):
     """사업장 위치가 설정된 경우 반경 검증. 미설정 시 통과."""
-    branch_id = current_branch_id.get()
-    branch = db.query(Branch).filter(Branch.id == branch_id).first()
+    branch = _get_branch(db)
     if not branch or branch.latitude is None or branch.longitude is None:
         return
     distance = haversine_distance(latitude, longitude, branch.latitude, branch.longitude)
@@ -57,11 +74,13 @@ def process_check_in(db: Session, user_id: int, latitude: float = None, longitud
         _validate_location(db, latitude, longitude)
 
     now = get_kst_now()
+    branch = _get_branch(db)
     new_record = Attendance(
         user_id=user_id,
         date=today_str,
         check_in_time=now.replace(tzinfo=None),
         status="WORKING",
+        is_late=_detect_late(branch, now.replace(tzinfo=None)),
     )
     return crud_attendance.create_attendance(db, new_record)
 
@@ -91,8 +110,10 @@ def process_check_out(db: Session, attendance_id: int, daily_memo: str = None, l
         _validate_location(db, latitude, longitude)
 
     now = get_kst_now().replace(microsecond=0)
+    branch = _get_branch(db)
     record.check_out_time = now.replace(tzinfo=None)
     record.status = "DONE"
+    record.is_early_leave = _detect_early_leave(branch, now.replace(tzinfo=None))
     if daily_memo:
         record.daily_memo = daily_memo
     record.work_seconds = int((record.check_out_time - record.check_in_time).total_seconds())
@@ -119,10 +140,13 @@ def run_checkout_ai(record_id: int, user_id: int, work_seconds: int, user_name: 
 def get_calendar_data(db: Session, user_id: int, year: str, month: str):
     records = crud_attendance.get_monthly_records(db, user_id, f"{year}-{month}")
     data = [{
-        "id": r.id, "date": r.date, "status": r.status, 
+        "id": r.id, "date": r.date, "status": r.status,
         "check_in_time": r.check_in_time.strftime("%H:%M+09:00") if r.check_in_time else None,
         "check_out_time": r.check_out_time.strftime("%H:%M+09:00") if r.check_out_time else None,
-        "check_in_message": r.check_in_message, "check_out_message": r.check_out_message
+        "check_in_message": r.check_in_message, "check_out_message": r.check_out_message,
+        "work_seconds": r.work_seconds,
+        "is_late": r.is_late or False,
+        "is_early_leave": r.is_early_leave or False,
     } for r in records]
     return {"year": year, "month": month, "total_days": len(records), "records": data}
 
@@ -140,6 +164,8 @@ def get_stats_data(db: Session, user_id: int):
     total_days = len(records)
     total_work_hours = round(sum((r.work_seconds or 0) for r in records) / 3600, 1)
     avg_hours = round(total_work_hours / total_days, 1)
+    late_count = sum(1 for r in records if r.is_late)
+    early_leave_count = sum(1 for r in records if r.is_early_leave)
     
     check_in_times = [r.check_in_time for r in records if r.check_in_time]
     if check_in_times:
@@ -167,7 +193,11 @@ def get_stats_data(db: Session, user_id: int):
 
     return {
         "has_data": True, "user_name": user_name,
-        "summary": {"total_days": total_days, "avg_work_hours": avg_hours, "total_work_hours": total_work_hours, "avg_check_in": avg_check_in},
+        "summary": {
+            "total_days": total_days, "avg_work_hours": avg_hours,
+            "total_work_hours": total_work_hours, "avg_check_in": avg_check_in,
+            "late_count": late_count, "early_leave_count": early_leave_count,
+        },
         "chart_data": chart, "ai_report": ai_report
     }
 

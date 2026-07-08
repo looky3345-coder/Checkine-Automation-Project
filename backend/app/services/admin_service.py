@@ -42,6 +42,8 @@ def get_branch_info(db: Session):
         "latitude": branch.latitude,
         "longitude": branch.longitude,
         "radius": branch.radius or 300,
+        "work_start_time": branch.work_start_time or "09:00",
+        "work_end_time": branch.work_end_time or "18:00",
     }
 
 
@@ -55,6 +57,17 @@ def update_branch_location(db: Session, latitude, longitude, radius: int = 300):
     branch.radius = radius
     db.commit()
     return {"latitude": branch.latitude, "longitude": branch.longitude, "radius": branch.radius}
+
+
+def update_branch_schedule(db: Session, work_start_time: str, work_end_time: str):
+    bid = current_branch_id.get()
+    branch = db.query(Branch).filter(Branch.id == bid).first()
+    if not branch:
+        raise HTTPException(status_code=404, detail="사업장을 찾을 수 없습니다.")
+    branch.work_start_time = work_start_time
+    branch.work_end_time = work_end_time
+    db.commit()
+    return {"work_start_time": branch.work_start_time, "work_end_time": branch.work_end_time}
 
 
 def regenerate_invite_code(db: Session):

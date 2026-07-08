@@ -53,8 +53,11 @@
               :class="selectedDate === date ? 'text-blue-600 dark:text-blue-400' : getDayOfWeek(date) === 0 ? 'text-red-400 dark:text-red-400' : getDayOfWeek(date) === 6 ? 'text-blue-400 dark:text-blue-400' : 'text-zinc-700 dark:text-zinc-300'">
               {{ date }}
             </span>
-            <div v-if="hasRecord(date)"
-              class="mt-0.5 md:mt-1 size-1 md:size-1.5 rounded-full bg-blue-500 dark:bg-blue-400 transition-colors"></div>
+            <div v-if="hasRecord(date)" class="mt-0.5 md:mt-1 flex gap-0.5 items-center justify-center">
+              <div class="size-1 md:size-1.5 rounded-full bg-blue-500 dark:bg-blue-400 transition-colors"></div>
+              <div v-if="getRecord(date)?.is_late" class="size-1 md:size-1.5 rounded-full bg-red-400 dark:bg-red-500"></div>
+              <div v-if="getRecord(date)?.is_early_leave" class="size-1 md:size-1.5 rounded-full bg-amber-400 dark:bg-amber-500"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -66,10 +69,20 @@
           <h3 class="text-sm md:text-base font-bold text-zinc-800 dark:text-zinc-100 flex items-center gap-2 mb-4 md:mb-6 transition-colors">
             <CalendarIcon class="size-4 md:size-5 text-blue-500 dark:text-blue-400" />
             {{ currentYear }}-{{ currentMonth.toString().padStart(2, '0') }}-{{ selectedDate.toString().padStart(2, '0') }} 기록
-            <span v-if="currentRecord?.status === 'WORKING'"
-              class="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 animate-pulse">
-              업무 중
-            </span>
+            <div class="ml-auto flex gap-1">
+              <span v-if="currentRecord?.status === 'WORKING'"
+                class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 animate-pulse">
+                업무 중
+              </span>
+              <span v-if="currentRecord?.is_late"
+                class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400">
+                지각
+              </span>
+              <span v-if="currentRecord?.is_early_leave"
+                class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400">
+                조퇴
+              </span>
+            </div>
           </h3>
 
           <div v-if="currentRecord" class="space-y-4 md:space-y-6 flex-1">
@@ -176,6 +189,10 @@ const fetchRecords = async () => {
 // 특정 날짜에 데이터가 있는지 확인 (보라색 점 표시용)
 const hasRecord = (date) => {
   return monthlyRecords.value.some(r => r.date === formatDateStr(date));
+};
+
+const getRecord = (date) => {
+  return monthlyRecords.value.find(r => r.date === formatDateStr(date));
 };
 
 const selectDate = (date) => { selectedDate.value = date; };
