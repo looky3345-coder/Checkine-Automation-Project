@@ -11,8 +11,8 @@
 | **Frontend** | Vue 3, Vite, Tailwind CSS, Pinia, Leaflet |
 | **Backend** | FastAPI, SQLAlchemy, PyMySQL |
 | **Database** | MySQL 8.0 |
-| **AI** | Groq (llama-3.3-70b) |
-| **인프라** | AWS EC2, Docker Compose, Cloudflare Tunnel |
+| **AI** | Groq (llama-3.1-8b-instant) |
+| **인프라** | AWS EC2, Docker Compose, Cloudflare Tunnel, GitLab CI |
 | **인증** | Google OAuth 2.0, Firebase, JWT |
 | **연동** | Slack Webhook / SDK, Kakao Local API |
 
@@ -172,8 +172,20 @@ docker compose up -d
 
 ---
 
+### Phase 11 — GitLab CI 파이프라인 및 Notion 자동 동기화
+
+- GitLab CI/CD 파이프라인 구성 (`.gitlab-ci.yml`)
+  - `frontend-build` — Node 20 환경에서 `npm ci && npm run build` 빌드 검증
+  - `docker-validate` — `docker compose config`로 Compose 설정 유효성 검사
+  - `notion-sync` — 빌드 성공 후 README.md를 Notion 페이지에 자동 동기화
+- Notion 동기화 스크립트 (`.gitlab/scripts/notion_sync.py`)
+  - Markdown → Notion 블록 변환 (헤딩, 목록, 코드 블록, 체크리스트, 구분선)
+  - 기존 페이지 내용 전체 삭제 후 재업로드 (100개 블록 단위 청크)
+  - `NOTION_TOKEN`, `NOTION_PAGE_ID` GitLab CI/CD Variables로 관리
+
+---
+
 ## 향후 계획
 
 - [ ] PWA 적용 (오프라인 지원, 홈 화면 추가)
 - [ ] pytest API 테스트 작성
-- [ ] GitHub Actions CI 파이프라인
