@@ -10,6 +10,8 @@ PUBLIC_PATHS = {
     "/api/auth/google",
     "/api/auth/signup/google",
     "/api/auth/refresh",
+    "/api/auth/forgot-password",
+    "/api/auth/reset-password",
     "/api/health",
 }
 
