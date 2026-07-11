@@ -119,14 +119,14 @@
   <!-- 휴가 신청 모달 -->
   <Teleport to="body">
     <div v-if="showModal" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-zinc-900/40 dark:bg-zinc-900/80 backdrop-blur-sm">
-      <div class="bg-white dark:bg-zinc-800 p-6 md:p-8 rounded-2xl md:rounded-3xl shadow-2xl max-w-md w-full border border-transparent dark:border-zinc-700">
-        <h3 class="text-lg font-bold text-zinc-800 dark:text-zinc-100 mb-5">휴가 신청</h3>
-        <form @submit.prevent="submitLeave" class="space-y-4">
+      <div class="bg-white dark:bg-zinc-800 p-5 rounded-2xl shadow-2xl max-w-md w-full border border-transparent dark:border-zinc-700">
+        <h3 class="text-base font-bold text-zinc-800 dark:text-zinc-100 mb-4">휴가 신청</h3>
+        <form @submit.prevent="submitLeave" class="space-y-3">
 
-          <div class="space-y-1.5">
-            <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase px-1">휴가 유형</label>
+          <div class="space-y-1">
+            <label class="text-[11px] font-bold text-zinc-500 dark:text-zinc-400 uppercase px-1">휴가 유형</label>
             <select v-model="form.leave_type" required @change="onLeaveTypeChange"
-              class="w-full px-4 py-3 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-xl text-[16px] md:text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all">
+              class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-xl text-[16px] focus:border-blue-500 outline-none transition-all">
               <option value="ANNUAL">연차</option>
               <option value="HALF_AM">오전반차</option>
               <option value="HALF_PM">오후반차</option>
@@ -135,41 +135,41 @@
           </div>
 
           <!-- 반차: 날짜 1개 / 연차·병가: 시작~종료 -->
-          <div v-if="isHalfDay" class="space-y-1.5">
-            <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase px-1">날짜</label>
+          <div v-if="isHalfDay" class="space-y-1">
+            <label class="text-[11px] font-bold text-zinc-500 dark:text-zinc-400 uppercase px-1">날짜</label>
             <input v-model="form.start_date" type="date" required :min="today"
-              class="w-full px-4 py-3 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-xl text-[16px] md:text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all" />
+              class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-xl text-[16px] focus:border-blue-500 outline-none transition-all" />
           </div>
-          <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="space-y-1.5">
-              <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase px-1">시작일</label>
+          <div v-else class="grid grid-cols-2 gap-2">
+            <div class="space-y-1">
+              <label class="text-[11px] font-bold text-zinc-500 dark:text-zinc-400 uppercase px-1">시작일</label>
               <input v-model="form.start_date" type="date" required :min="today"
-                class="w-full px-3 py-2.5 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-xl text-[16px] focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all" />
+                class="w-full px-2 py-2 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-xl text-[14px] focus:border-blue-500 outline-none transition-all" />
             </div>
-            <div class="space-y-1.5">
-              <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase px-1">종료일</label>
+            <div class="space-y-1">
+              <label class="text-[11px] font-bold text-zinc-500 dark:text-zinc-400 uppercase px-1">종료일</label>
               <input v-model="form.end_date" type="date" required :min="form.start_date || today"
-                class="w-full px-3 py-2.5 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-xl text-[16px] focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all" />
+                class="w-full px-2 py-2 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-xl text-[14px] focus:border-blue-500 outline-none transition-all" />
             </div>
           </div>
 
-          <div class="space-y-1.5">
-            <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase px-1">사유 (선택)</label>
+          <div class="space-y-1">
+            <label class="text-[11px] font-bold text-zinc-500 dark:text-zinc-400 uppercase px-1">사유 (선택)</label>
             <textarea v-model="form.reason" rows="2" placeholder="휴가 사유를 입력하세요"
-              class="w-full px-4 py-3 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 rounded-xl text-[16px] md:text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all resize-none"></textarea>
+              class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 rounded-xl text-[16px] focus:border-blue-500 outline-none transition-all resize-none"></textarea>
           </div>
 
-          <div v-if="modalError" class="p-3 rounded-xl bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 border border-red-100 text-sm font-bold">
+          <div v-if="modalError" class="p-2.5 rounded-xl bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 border border-red-100 text-sm font-bold">
             {{ modalError }}
           </div>
 
-          <div class="flex gap-2 pt-1">
+          <div class="flex gap-2 pt-0.5">
             <button type="button" @click="closeModal"
-              class="flex-1 py-3 bg-zinc-100 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-bold transition-colors">
+              class="flex-1 py-2.5 bg-zinc-100 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-bold text-sm transition-colors">
               취소
             </button>
             <button type="submit" :disabled="isSubmitting"
-              class="flex-[2] py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold flex items-center justify-center gap-2 transition-all disabled:opacity-70">
+              class="flex-[2] py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all disabled:opacity-70">
               <Loader2 v-if="isSubmitting" class="size-4 animate-spin" />
               <span v-else>신청하기</span>
             </button>
