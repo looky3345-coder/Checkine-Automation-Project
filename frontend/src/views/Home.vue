@@ -85,6 +85,22 @@
 
         <CalendarView v-else-if="activeItem === '캘린더'" />
 
+        <div v-else-if="activeItem === '휴가 관리'" class="h-full">
+          <LeaveView v-if="authStore.isLoggedIn" />
+          <div v-else class="flex flex-col items-center justify-center h-full text-zinc-500 gap-4 md:gap-5 min-h-[60vh] animate-fade-in-up p-4">
+            <div class="bg-zinc-50 p-4 md:p-5 rounded-full border border-zinc-100 shadow-sm">
+              <Palmtree class="size-10 md:size-12 text-zinc-400" />
+            </div>
+            <div class="text-center space-y-1">
+              <h3 class="text-lg md:text-xl font-bold text-zinc-800">로그인이 필요합니다</h3>
+              <p class="text-sm md:text-[0.95rem] text-zinc-500">휴가 관리 기능을 사용하시려면 먼저 로그인해주세요.</p>
+            </div>
+            <button @click="activeItem = 'Login'" class="mt-2 mx-auto px-6 py-2.5 md:px-8 md:py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-sm flex items-center justify-center text-sm md:text-base">
+              로그인하러 가기
+            </button>
+          </div>
+        </div>
+
         <div v-else-if="activeItem === '근태 통계'" class="h-full">
           <AnalyticsView v-if="authStore.isLoggedIn" />
           <div v-else
@@ -231,7 +247,8 @@ import ProfileView from "./Profile.vue";
 import SettingsView from "./Settings.vue";
 import UsersView from "./Users.vue";
 import BranchView from "./Branch.vue";
-import { Home, BarChart3, Users, Clock, Calendar as CalendarIcon, Bell, Settings, User as UserIcon, ShieldAlert, Building2 } from "lucide-vue-next";
+import LeaveView from "./Leave.vue";
+import { Home, BarChart3, Users, Clock, Calendar as CalendarIcon, Bell, Settings, User as UserIcon, ShieldAlert, Building2, Palmtree } from "lucide-vue-next";
 
 const authStore = useAuthStore();
 const isSidebarOpen = ref(window.innerWidth >= 768);
@@ -255,6 +272,7 @@ const navigationItems = computed(() => {
     { title: "근태 시스템", icon: Clock },
     { title: "캘린더", icon: CalendarIcon },
     { title: "근태 통계", icon: BarChart3 },
+    { title: "휴가 관리", icon: Palmtree },
     { title: "회원 관리자", icon: Users },
   ];
   if (authStore.isAdmin) {

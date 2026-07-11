@@ -53,10 +53,13 @@
               :class="selectedDate === date ? 'text-blue-600 dark:text-blue-400' : getDayOfWeek(date) === 0 ? 'text-red-400 dark:text-red-400' : getDayOfWeek(date) === 6 ? 'text-blue-400 dark:text-blue-400' : 'text-zinc-700 dark:text-zinc-300'">
               {{ date }}
             </span>
-            <div v-if="hasRecord(date)" class="mt-0.5 md:mt-1 flex gap-0.5 items-center justify-center">
-              <div class="size-1 md:size-1.5 rounded-full bg-blue-500 dark:bg-blue-400 transition-colors"></div>
-              <div v-if="getRecord(date)?.is_late" class="size-1 md:size-1.5 rounded-full bg-red-400 dark:bg-red-500"></div>
-              <div v-if="getRecord(date)?.is_early_leave" class="size-1 md:size-1.5 rounded-full bg-amber-400 dark:bg-amber-500"></div>
+            <div class="mt-0.5 md:mt-1 flex gap-0.5 items-center justify-center">
+              <template v-if="hasRecord(date)">
+                <div class="size-1 md:size-1.5 rounded-full bg-blue-500 dark:bg-blue-400"></div>
+                <div v-if="getRecord(date)?.is_late" class="size-1 md:size-1.5 rounded-full bg-red-400 dark:bg-red-500"></div>
+                <div v-if="getRecord(date)?.is_early_leave" class="size-1 md:size-1.5 rounded-full bg-amber-400 dark:bg-amber-500"></div>
+              </template>
+              <div v-if="hasLeave(date)" class="size-1 md:size-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400"></div>
             </div>
           </div>
         </div>
@@ -149,6 +152,7 @@ const currentYear = ref(new Date().getFullYear());
 const currentMonth = ref(new Date().getMonth() + 1);
 const selectedDate = ref(new Date().getDate());
 const monthlyRecords = ref([]);
+const approvedLeaves = ref([]);
 
 // 💡 날짜 문자열(YYYY-MM-DD)을 만드는 로직이 중복되어 함수로 분리했습니다.
 const formatDateStr = (date) => {
@@ -230,9 +234,21 @@ const formatWorkTime = (seconds) => {
   return `${h}시간 ${m}분`;
 };
 
+const fetchLeaves = async () => {
+  try {
+    const res = await http.get('/api/leave/my/approved');
+    approvedLeaves.value = res.data;
+  } catch { /* ignore */ }
+};
+
+const hasLeave = (date) => {
+  const dateStr = formatDateStr(date);
+  return approvedLeaves.value.some(l => l.start_date <= dateStr && dateStr <= l.end_date);
+};
+
 watch([currentYear, currentMonth], () => { fetchRecords(); });
 
-onMounted(() => { fetchRecords(); });
+onMounted(() => { fetchRecords(); fetchLeaves(); });
 </script>
 
 <style scoped>

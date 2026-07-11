@@ -5,3 +5,4 @@ from .user import User
 from .attendance import Attendance
 from .monthly_report import MonthlyReport
 from .password_reset_token import PasswordResetToken
+from .leave_request import LeaveRequest
