@@ -9,12 +9,18 @@
         <p class="text-xs md:text-sm text-zinc-500 dark:text-zinc-400 mt-1 transition-colors">팀원들의 오늘 근태 현황을 실시간으로 모니터링합니다.</p>
       </div>
       
-      <!-- 💡 수정 3: 모바일에서 버튼을 꽉 차게(w-full) 만들고 텍스트 크기 조절 -->
-      <button @click="fetchUsers"
-        class="w-full sm:w-auto justify-center flex items-center gap-2 px-4 py-2.5 md:py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-700 rounded-lg md:rounded-xl text-xs md:text-sm font-bold text-zinc-700 dark:text-zinc-300 transition-colors shadow-sm">
-        <RefreshCw class="size-3.5 md:size-4" :class="{ 'animate-spin text-blue-600 dark:text-blue-400': isLoading }" />
-        새로고침
-      </button>
+      <div class="flex gap-2 w-full sm:w-auto">
+        <button @click="fetchUsers"
+          class="flex-1 sm:flex-none justify-center flex items-center gap-2 px-4 py-2.5 md:py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-700 rounded-lg md:rounded-xl text-xs md:text-sm font-bold text-zinc-700 dark:text-zinc-300 transition-colors shadow-sm">
+          <RefreshCw class="size-3.5 md:size-4" :class="{ 'animate-spin text-blue-600 dark:text-blue-400': isLoading }" />
+          새로고침
+        </button>
+        <button @click="showExportModal = true"
+          class="flex-1 sm:flex-none justify-center flex items-center gap-2 px-4 py-2.5 md:py-2 bg-emerald-600 hover:bg-emerald-700 rounded-lg md:rounded-xl text-xs md:text-sm font-bold text-white transition-colors shadow-sm">
+          <FileDown class="size-3.5 md:size-4" />
+          엑셀 내보내기
+        </button>
+      </div>
     </div>
 
     <!-- 💡 수정 4: 모바일에서 카드가 나란히 2개씩 보이도록 grid-cols-2 적용 -->
@@ -179,11 +185,48 @@
       </div>
     </Transition>
   </div>
+
+  <!-- 엑셀 내보내기 모달 -->
+  <Teleport to="body">
+    <div v-if="showExportModal" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-zinc-900/40 dark:bg-zinc-900/80 backdrop-blur-sm">
+      <div class="bg-white dark:bg-zinc-800 p-6 rounded-2xl shadow-2xl max-w-sm w-full border border-transparent dark:border-zinc-700">
+        <h3 class="text-base font-bold text-zinc-800 dark:text-zinc-100 mb-4">근태 엑셀 내보내기</h3>
+        <div class="space-y-3">
+          <div class="flex items-center gap-2">
+            <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400 w-10 shrink-0">연도</label>
+            <select v-model="exportYear"
+              class="flex-1 px-3 py-2 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-xl text-[16px] focus:border-blue-500 outline-none">
+              <option v-for="y in exportYears" :key="y" :value="y">{{ y }}년</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400 w-10 shrink-0">월</label>
+            <select v-model="exportMonth"
+              class="flex-1 px-3 py-2 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-xl text-[16px] focus:border-blue-500 outline-none">
+              <option v-for="m in 12" :key="m" :value="m">{{ m }}월</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex gap-2 mt-5">
+          <button @click="showExportModal = false"
+            class="flex-1 py-2.5 bg-zinc-100 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-bold text-sm transition-colors">
+            취소
+          </button>
+          <button @click="downloadExcel" :disabled="isExporting"
+            class="flex-[2] py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all disabled:opacity-70">
+            <Loader2 v-if="isExporting" class="size-4 animate-spin" />
+            <FileDown v-else class="size-4" />
+            {{ isExporting ? '생성 중...' : '다운로드' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </Teleport>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
-import { Users, Briefcase, RefreshCw, X } from 'lucide-vue-next';
+import { Users, Briefcase, RefreshCw, X, FileDown, Loader2 } from 'lucide-vue-next';
 import http from '@/api/axios'
 
 const users = ref([]);
@@ -192,6 +235,35 @@ const isSaving = ref(false);
 const editTarget = ref(null);
 const editForm = ref({ check_in_time: '', check_out_time: '', is_late: false, is_early_leave: false });
 const toast = ref({ show: false, message: '', type: 'success' });
+
+const showExportModal = ref(false);
+const isExporting = ref(false);
+const now = new Date();
+const exportYear = ref(now.getFullYear());
+const exportMonth = ref(now.getMonth() + 1);
+const exportYears = Array.from({ length: 3 }, (_, i) => now.getFullYear() - i);
+
+const downloadExcel = async () => {
+  isExporting.value = true;
+  try {
+    const res = await http.get('/api/admin/export/attendance', {
+      params: { year: exportYear.value, month: exportMonth.value },
+      responseType: 'blob',
+    });
+    const url = URL.createObjectURL(new Blob([res.data]));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `근태_${exportYear.value}년_${String(exportMonth.value).padStart(2, '0')}월.xlsx`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showExportModal.value = false;
+    showToast('엑셀 파일이 다운로드되었습니다.');
+  } catch {
+    showToast('다운로드에 실패했습니다.', 'error');
+  } finally {
+    isExporting.value = false;
+  }
+};
 
 const showToast = (message, type = 'success') => {
   toast.value = { show: true, message, type };
