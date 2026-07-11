@@ -209,6 +209,21 @@ docker compose up -d
 
 ---
 
+### Phase 14 — 휴가·반차 신청 및 승인 시스템
+
+- 휴가 신청·승인 전체 흐름 구현 (직원 신청 → 관리자 승인/반려)
+- 휴가 유형: 연차 / 오전반차 / 오후반차 / 병가
+- 반차 신청 시 종료일 입력 자동 숨김 (날짜 혼동 방지)
+- 과거 날짜 신청 불가 (`min=오늘` 입력 제한)
+- 인라인 취소 확인 UI 적용 (브라우저 `confirm()` 제거)
+- 날짜 한국어 포맷 표시 (`2026년 7월 11일`)
+- 관리자 탭: 전체 신청 목록 테이블 + 승인/반려 모달 + 코멘트
+- 캘린더 페이지에 승인된 휴가 녹색 점 표시
+- Backend: `LeaveRequest` 모델, 중복 신청 방지 로직 (`leave_service.py`)
+- API: `POST /api/leave/request`, `GET /api/leave/my`, `GET /api/leave/my/approved`, `DELETE /api/leave/{id}`, `PATCH /api/leave/admin/{id}/approve|reject`
+
+---
+
 ## 향후 계획
 
 - [ ] PWA 적용 (오프라인 지원, 홈 화면 추가)
