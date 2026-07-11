@@ -140,16 +140,16 @@
             <input v-model="form.start_date" type="date" required :min="today"
               class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-xl text-[16px] focus:border-blue-500 outline-none transition-all" />
           </div>
-          <div v-else class="grid grid-cols-2 gap-2">
-            <div class="space-y-1">
-              <label class="text-[11px] font-bold text-zinc-500 dark:text-zinc-400 uppercase px-1">시작일</label>
+          <div v-else class="space-y-2">
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400 w-12 shrink-0">시작일</label>
               <input v-model="form.start_date" type="date" required :min="today"
-                class="w-full px-2 py-2 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-xl text-[14px] focus:border-blue-500 outline-none transition-all" />
+                class="flex-1 min-w-0 px-3 py-2 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-xl text-[16px] focus:border-blue-500 outline-none" />
             </div>
-            <div class="space-y-1">
-              <label class="text-[11px] font-bold text-zinc-500 dark:text-zinc-400 uppercase px-1">종료일</label>
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400 w-12 shrink-0">종료일</label>
               <input v-model="form.end_date" type="date" required :min="form.start_date || today"
-                class="w-full px-2 py-2 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-xl text-[14px] focus:border-blue-500 outline-none transition-all" />
+                class="flex-1 min-w-0 px-3 py-2 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-xl text-[16px] focus:border-blue-500 outline-none" />
             </div>
           </div>
 
