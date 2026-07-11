@@ -48,7 +48,7 @@
     <div
       class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl md:rounded-2xl shadow-sm overflow-hidden transition-colors">
       
-      <!-- 💡 수정 5: 터치로 가로 스크롤 시 스크롤바가 예쁘게 보이도록 custom-scrollbar 추가 (선택사항) -->
+      <p class="sm:hidden text-[10px] text-zinc-400 dark:text-zinc-500 text-right px-3 pt-2 pb-0">← 좌우로 스크롤하세요</p>
       <div class="overflow-x-auto custom-scrollbar">
         
         <!-- 💡 수정 6: whitespace-nowrap을 추가해 표 안의 글씨가 찌그러지며 줄바꿈되는 것을 원천 차단 -->

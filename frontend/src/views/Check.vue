@@ -139,7 +139,7 @@
   <!-- 토스트 알림 -->
   <Transition name="toast">
     <div v-if="toast.show"
-      class="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-bold text-white flex items-center gap-2"
+      class="fixed bottom-[max(24px,env(safe-area-inset-bottom))] right-6 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-bold text-white flex items-center gap-2"
       :class="toast.type === 'success' ? 'bg-emerald-600' : 'bg-red-600'">
       <AlertTriangle class="size-4" />
       {{ toast.message }}
@@ -166,7 +166,7 @@
           <div class="relative">
             <Edit3 class="absolute left-3.5 md:left-4 top-3.5 md:top-4 size-4 md:size-5 text-zinc-400 dark:text-zinc-500 transition-colors" />
             <textarea v-model="checkoutMemo" rows="3" placeholder="예: 결제 모듈 QA 테스트 시나리오 작성 완료"
-              class="w-full pl-10 md:pl-12 pr-3 md:pr-4 py-3 md:py-4 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 rounded-xl text-xs md:text-sm focus:bg-white dark:focus:bg-zinc-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900/50 outline-none transition-all resize-none custom-scrollbar"></textarea>
+              class="w-full pl-10 md:pl-12 pr-3 md:pr-4 py-3 md:py-4 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 rounded-xl text-[16px] md:text-sm focus:bg-white dark:focus:bg-zinc-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900/50 outline-none transition-all resize-none custom-scrollbar"></textarea>
           </div>
         </div>
 

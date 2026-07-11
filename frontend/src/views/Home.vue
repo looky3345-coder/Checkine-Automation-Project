@@ -234,7 +234,7 @@ import BranchView from "./Branch.vue";
 import { Home, BarChart3, Users, Clock, Calendar as CalendarIcon, Bell, Settings, User as UserIcon, ShieldAlert, Building2 } from "lucide-vue-next";
 
 const authStore = useAuthStore();
-const isSidebarOpen = ref(true);
+const isSidebarOpen = ref(window.innerWidth >= 768);
 
 // 💡 수정 1: 로그인되어 있으면 첫 진입 화면을 '근태 시스템' 또는 '메인 페이지'로 깔끔하게 통일
 const activeItem = ref(authStore.isLoggedIn ? "근태 시스템" : "메인 페이지");
