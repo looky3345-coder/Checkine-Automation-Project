@@ -187,6 +187,19 @@ docker compose up -d
 
 ---
 
+### Phase 13 — 로그인 페이지 보완 및 비밀번호 찾기 기능
+
+- 로그인 input 전체 `font-size: 16px` 고정 (iOS 자동 줌 방지)
+- Google 로그인 세션 `browserSessionPersistence` → `browserLocalPersistence` 교체 (탭 닫아도 로그인 유지)
+- 이메일 회원가입 후 자동 로그인 처리 (환영 모달 닫으면 바로 서비스 진입)
+- 에러 메시지 수동 닫기(X) 버튼 추가
+- 비밀번호 찾기 기능 구현 (Gmail SMTP + 30분 만료 토큰)
+  - `POST /api/auth/forgot-password` — 이메일로 재설정 링크 발송
+  - `POST /api/auth/reset-password` — 토큰 검증 + 비밀번호 변경
+  - `/reset-password` 전용 페이지 추가
+
+---
+
 ### Phase 12 — 모바일 웹 UX 개선
 
 - 사이드바 초기값 수정 — 모바일(`< 768px`)에서 기본값 closed로 변경 (기존: 오버레이 열린 채 시작)
