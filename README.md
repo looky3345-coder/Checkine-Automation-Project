@@ -174,15 +174,6 @@ docker compose up -d
 
 ---
 
-### Phase 12 — 모바일 웹 UX 개선
-
-- 사이드바 초기값 수정 — 모바일(`< 768px`)에서 기본값 closed로 변경 (기존: 오버레이 열린 채 시작)
-- iOS 자동 줌 방지 — 퇴근 메모 textarea `font-size` 16px 고정 (16px 미만 시 iOS 자동 줌 발생)
-- Toast 알림 safe-area 대응 — `env(safe-area-inset-bottom)` 적용으로 홈 인디케이터 / 내비바 가림 방지
-- 직원 관리 테이블 스크롤 힌트 — 모바일에서 "← 좌우로 스크롤하세요" 안내 문구 추가
-
----
-
 ### Phase 11 — GitLab CI 파이프라인 및 Notion 자동 동기화
 
 - GitLab CI/CD 파이프라인 구성 (`.gitlab-ci.yml`)
@@ -193,6 +184,15 @@ docker compose up -d
   - Markdown → Notion 블록 변환 (헤딩, 목록, 코드 블록, 체크리스트, 구분선)
   - 기존 페이지 내용 전체 삭제 후 재업로드 (100개 블록 단위 청크)
   - `NOTION_TOKEN`, `NOTION_PAGE_ID` GitLab CI/CD Variables로 관리
+
+---
+
+### Phase 12 — 모바일 웹 UX 개선
+
+- 사이드바 초기값 수정 — 모바일(`< 768px`)에서 기본값 closed로 변경 (기존: 오버레이 열린 채 시작)
+- iOS 자동 줌 방지 — 퇴근 메모 textarea `font-size` 16px 고정 (16px 미만 시 iOS 자동 줌 발생)
+- Toast 알림 safe-area 대응 — `env(safe-area-inset-bottom)` 적용으로 홈 인디케이터 / 내비바 가림 방지
+- 직원 관리 테이블 스크롤 힌트 — 모바일에서 "← 좌우로 스크롤하세요" 안내 문구 추가
 
 ---
 
