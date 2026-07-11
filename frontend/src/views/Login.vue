@@ -25,7 +25,10 @@
         :class="isError ? 'bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 border border-red-100 dark:border-red-800/50' : 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-800/50'">
         <AlertCircle v-if="isError" class="size-4 shrink-0" />
         <CheckCircle2 v-else class="size-4 shrink-0" />
-        <p class="text-xs md:text-sm">{{ sysMessage }}</p>
+        <p class="text-xs md:text-sm flex-1">{{ sysMessage }}</p>
+        <button type="button" @click="sysMessage = ''" class="shrink-0 opacity-50 hover:opacity-100 transition-opacity">
+          <X class="size-3.5" />
+        </button>
       </div>
 
       <div class="flex p-1 bg-zinc-100 dark:bg-zinc-900/50 rounded-xl mb-6 transition-colors">
@@ -46,7 +49,7 @@
           <div class="relative">
             <User class="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400 dark:text-zinc-500 transition-colors" />
             <input v-model="formData.name" type="text" placeholder="홍길동" required
-              class="w-full pl-10 pr-4 py-3 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 rounded-xl text-sm md:text-base focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/50 outline-none transition-all" />
+              class="w-full pl-10 pr-4 py-3 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 rounded-xl text-[16px] md:text-base focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/50 outline-none transition-all" />
           </div>
         </div>
 
@@ -55,20 +58,20 @@
           <div class="relative">
             <Mail class="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400 dark:text-zinc-500 transition-colors" />
             <input v-model="formData.email" type="email" placeholder="user@example.com" required
-              class="w-full pl-10 pr-4 py-3 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 rounded-xl text-sm md:text-base focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/50 outline-none transition-all" />
+              class="w-full pl-10 pr-4 py-3 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 rounded-xl text-[16px] md:text-base focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/50 outline-none transition-all" />
           </div>
         </div>
 
         <div class="space-y-1.5">
           <div class="flex justify-between items-center px-1">
             <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase transition-colors">Password</label>
-            <a v-if="mode === 'login'" href="#"
-              class="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors">비밀번호 찾기</a>
+            <button v-if="mode === 'login'" type="button" @click="showMessage('비밀번호 찾기 기능은 준비 중입니다.')"
+              class="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors">비밀번호 찾기</button>
           </div>
           <div class="relative">
             <Lock class="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400 dark:text-zinc-500 transition-colors" />
             <input v-model="formData.password" type="password" placeholder="••••••••" required
-              class="w-full pl-10 pr-4 py-3 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 rounded-xl text-sm md:text-base focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/50 outline-none transition-all" />
+              class="w-full pl-10 pr-4 py-3 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 rounded-xl text-[16px] md:text-base focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/50 outline-none transition-all" />
           </div>
         </div>
         <div v-if="mode === 'signup'" class="space-y-1.5 animate-fade-in-up">
@@ -76,7 +79,7 @@
   <div class="relative">
     <Hash class="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400 dark:text-zinc-500 transition-colors" />
     <input v-model="formData.inviteCode" type="text" placeholder="사업장 초대 코드를 입력하세요" required
-      class="w-full pl-10 pr-4 py-3 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 rounded-xl text-sm md:text-base focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/50 outline-none transition-all" />
+      class="w-full pl-10 pr-4 py-3 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 rounded-xl text-[16px] md:text-base focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/50 outline-none transition-all" />
   </div>
 </div>
         <button type="submit" :disabled="isLoading"
@@ -138,9 +141,9 @@
 <script setup>
 import { ref, reactive } from 'vue';
 import { useAuthStore } from '@/stores/auth';
-import { signInWithPopup, GoogleAuthProvider, setPersistence, browserSessionPersistence } from "firebase/auth";
+import { signInWithPopup, GoogleAuthProvider, setPersistence, browserLocalPersistence } from "firebase/auth";
 import { auth } from '../firebase';
-import { Mail, Lock, User, ArrowRight, Loader2, AlertCircle, CheckCircle2, PartyPopper, Hash} from 'lucide-vue-next';
+import { Mail, Lock, User, ArrowRight, Loader2, AlertCircle, CheckCircle2, PartyPopper, Hash, X } from 'lucide-vue-next';
 import http from '@/api/axios';
 
 const authStore = useAuthStore();
@@ -276,8 +279,21 @@ const handleSubmit = async () => {
         inviteCode: formData.inviteCode 
       };
 
-      await http.post(endpoint, payload);
-      formData.tempUserData = null;
+      const res = await http.post(endpoint, payload);
+      const data = res.data;
+      formData.tempUserData = {
+        userId: data.user_id,
+        userName: data.user_name,
+        role: data.role || 'USER',
+        picture: resolveProfilePicture(data.picture),
+        email: data.email,
+        provider: 'LOCAL',
+        token: data.token || null,
+        refresh_token: data.refresh_token || null,
+        department: data.department || null,
+        position: data.position || null,
+      };
+      formData.name = data.user_name;
       showWelcomeModal.value = true;
     }
 
@@ -299,7 +315,7 @@ const handleGoogleLogin = async () => {
   isLoading.value = true;
 
   try {
-    await setPersistence(auth, browserSessionPersistence);
+    await setPersistence(auth, browserLocalPersistence);
     const result = await signInWithPopup(auth, provider);
     const user = result.user;
     const idToken = await user.getIdToken(true);
