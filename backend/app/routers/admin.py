@@ -2,6 +2,7 @@
 import io
 import os
 import httpx
+from urllib.parse import quote
 from fastapi import APIRouter, Depends, HTTPException, Header, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
@@ -188,13 +189,11 @@ def export_attendance(
     wb.save(buf)
     buf.seek(0)
 
-    filename = f"근태_{year}년_{month:02d}월.xlsx"
-    encoded = filename.encode("utf-8").decode("latin-1", errors="replace")
-
+    filename = f"attendance_{year}_{month:02d}.xlsx"
     return StreamingResponse(
         buf,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{filename.replace(' ', '%20')}"},
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
     )
 
 
