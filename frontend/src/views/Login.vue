@@ -65,7 +65,7 @@
         <div class="space-y-1.5">
           <div class="flex justify-between items-center px-1">
             <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase transition-colors">Password</label>
-            <button v-if="mode === 'login'" type="button" @click="showMessage('비밀번호 찾기 기능은 준비 중입니다.')"
+            <button v-if="mode === 'login'" type="button" @click="showForgotModal = true"
               class="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors">비밀번호 찾기</button>
           </div>
           <div class="relative">
@@ -109,6 +109,49 @@
       </button>
     </div>
   </div>
+
+  <!-- 비밀번호 찾기 모달 -->
+  <Teleport to="body">
+    <div v-if="showForgotModal"
+      class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-zinc-900/40 dark:bg-zinc-900/80 backdrop-blur-sm animate-fade-in-up">
+      <div class="bg-white dark:bg-zinc-800 p-6 md:p-8 rounded-2xl md:rounded-3xl shadow-2xl max-w-sm w-full border border-transparent dark:border-zinc-700">
+        <h3 class="text-lg font-bold text-zinc-800 dark:text-zinc-100 mb-1">비밀번호 찾기</h3>
+        <p class="text-sm text-zinc-500 dark:text-zinc-400 mb-5">가입한 이메일을 입력하면 재설정 링크를 보내드립니다.</p>
+
+        <div v-if="forgotSuccess" class="text-center space-y-4">
+          <div class="bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-800/50 rounded-xl p-4 text-sm font-bold">
+            이메일을 확인해주세요. 재설정 링크가 발송됩니다.
+          </div>
+          <button @click="showForgotModal = false; forgotSuccess = false; forgotEmail = ''"
+            class="w-full py-3 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 rounded-xl font-bold transition-all">
+            닫기
+          </button>
+        </div>
+
+        <form v-else @submit.prevent="handleForgotPassword" class="space-y-4">
+          <div class="relative">
+            <Mail class="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400 dark:text-zinc-500" />
+            <input v-model="forgotEmail" type="email" placeholder="user@example.com" required
+              class="w-full pl-10 pr-4 py-3 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 rounded-xl text-[16px] md:text-base focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/50 outline-none transition-all" />
+          </div>
+          <div v-if="forgotError" class="p-3 rounded-xl bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 border border-red-100 dark:border-red-800/50 text-sm font-bold">
+            {{ forgotError }}
+          </div>
+          <div class="flex gap-2">
+            <button type="button" @click="showForgotModal = false; forgotEmail = ''; forgotError = ''"
+              class="flex-1 py-3 bg-zinc-100 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-bold transition-all">
+              취소
+            </button>
+            <button type="submit" :disabled="forgotLoading"
+              class="flex-[2] py-3 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 rounded-xl font-bold flex items-center justify-center gap-2 transition-all disabled:opacity-70">
+              <Loader2 v-if="forgotLoading" class="size-4 animate-spin" />
+              <span v-else>링크 발송</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </Teleport>
 
   <Teleport to="body">
     <div v-if="showWelcomeModal"
@@ -164,6 +207,25 @@ const isLoading = ref(false);
 const isError = ref(false);
 const sysMessage = ref('');
 const showWelcomeModal = ref(false);
+
+const showForgotModal = ref(false);
+const forgotEmail = ref('');
+const forgotLoading = ref(false);
+const forgotError = ref('');
+const forgotSuccess = ref(false);
+
+const handleForgotPassword = async () => {
+  forgotLoading.value = true;
+  forgotError.value = '';
+  try {
+    await http.post('/api/auth/forgot-password', { email: forgotEmail.value });
+    forgotSuccess.value = true;
+  } catch (error) {
+    forgotError.value = error.response?.data?.detail || '오류가 발생했습니다.';
+  } finally {
+    forgotLoading.value = false;
+  }
+};
 
 const formData = reactive({
   name: '',

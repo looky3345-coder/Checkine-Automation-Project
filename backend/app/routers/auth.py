@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 from database import get_db
 
-from schemas.auth_schema import GoogleToken, UserSignup, UserLogin, UserSignupWithInvite, UserGoogleSignup, RefreshTokenRequest
+from schemas.auth_schema import GoogleToken, UserSignup, UserLogin, UserSignupWithInvite, UserGoogleSignup, RefreshTokenRequest, ForgotPasswordRequest, ResetPasswordRequest
 from services import auth_service
 
 router = APIRouter(prefix="/api/auth", tags=["Auth"])
@@ -30,3 +30,11 @@ def google_signup(user_data: UserGoogleSignup, db: Session = Depends(get_db)):
 @router.post("/refresh")
 def refresh_token(request: RefreshTokenRequest):
     return auth_service.process_refresh_token(request.refresh_token)
+
+@router.post("/forgot-password")
+def forgot_password(request: ForgotPasswordRequest, db: Session = Depends(get_db)):
+    return auth_service.process_forgot_password(db, request.email)
+
+@router.post("/reset-password")
+def reset_password(request: ResetPasswordRequest, db: Session = Depends(get_db)):
+    return auth_service.process_reset_password(db, request.token, request.new_password)
