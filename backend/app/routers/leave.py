@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, Depends, Header, Query
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import Optional
+import datetime
 
 from database import get_db
 from services import leave_service
@@ -36,6 +37,10 @@ class LeaveActionRequest(BaseModel):
     admin_comment: Optional[str] = None
 
 
+class BalanceSetRequest(BaseModel):
+    total_days: float
+
+
 # ── 직원 ──────────────────────────────────────────────────
 
 @router.post("/request")
@@ -53,6 +58,26 @@ def get_my_approved(db: Session = Depends(get_db), user_id: int = Depends(_get_u
     return leave_service.get_my_approved_leaves(db, user_id)
 
 
+@router.get("/my/balance")
+def get_my_balance(
+    year: int = Query(default=None),
+    db: Session = Depends(get_db),
+    user_id: int = Depends(_get_user_id),
+):
+    y = year or datetime.date.today().year
+    return leave_service.get_balance_summary(db, user_id, y)
+
+
+@router.get("/calc-days")
+def calc_days(start: str, end: str, leave_type: str):
+    """프론트에서 신청 전 차감 일수 미리 계산"""
+    s = datetime.date.fromisoformat(start)
+    e = datetime.date.fromisoformat(end)
+    if leave_type in ("HALF_AM", "HALF_PM"):
+        return {"days": 0.5}
+    return {"days": leave_service.calc_business_days(s, e)}
+
+
 @router.delete("/{leave_id}")
 def cancel_leave(leave_id: int, db: Session = Depends(get_db), user_id: int = Depends(_get_user_id)):
     return leave_service.cancel_leave_request(db, user_id, leave_id)
@@ -63,6 +88,21 @@ def cancel_leave(leave_id: int, db: Session = Depends(get_db), user_id: int = De
 @router.get("/admin/all")
 def get_all_leaves(db: Session = Depends(get_db), _=Depends(_require_admin)):
     return leave_service.get_all_leave_requests(db)
+
+
+@router.get("/admin/balances")
+def get_all_balances(
+    year: int = Query(default=None),
+    db: Session = Depends(get_db),
+    _=Depends(_require_admin),
+):
+    y = year or datetime.date.today().year
+    return leave_service.get_all_balances(db, y)
+
+
+@router.patch("/admin/balance/{user_id}")
+def set_balance(user_id: int, body: BalanceSetRequest, year: int = Query(...), db: Session = Depends(get_db), _=Depends(_require_admin)):
+    return leave_service.set_balance(db, user_id, year, body.total_days)
 
 
 @router.patch("/admin/{leave_id}/approve")

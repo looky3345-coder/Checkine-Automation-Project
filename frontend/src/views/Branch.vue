@@ -199,6 +199,11 @@
             <input v-model="editForm.position" type="text" placeholder="예: 시니어 엔지니어"
               class="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-500 dark:text-zinc-400 mb-1">입사일 <span class="text-zinc-400 font-normal">(연차 자동 계산)</span></label>
+            <input v-model="editForm.hire_date" type="date"
+              class="w-full px-3 py-2 text-[16px] rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
         </div>
 
         <div class="flex gap-3 pt-2">
@@ -454,7 +459,7 @@ const showRegenModal = ref(false);
 const roleTarget = ref(null);
 const removeTarget = ref(null);
 const editTarget = ref(null);
-const editForm = ref({ role: 'USER', department: '', position: '' });
+const editForm = ref({ role: 'USER', department: '', position: '', hire_date: '' });
 
 const showScheduleModal = ref(false);
 const isSavingSchedule = ref(false);
@@ -522,7 +527,7 @@ const handleRegenerate = async () => {
 
 const openEditModal = (member) => {
   editTarget.value = { ...member };
-  editForm.value = { role: member.role, department: member.department, position: member.position };
+  editForm.value = { role: member.role, department: member.department, position: member.position, hire_date: member.hire_date || '' };
 };
 
 const handleEdit = async () => {

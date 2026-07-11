@@ -125,12 +125,14 @@ def get_branch_members(db: Session):
             "auth_provider": u.auth_provider,
             "department": u.department,
             "position": u.position,
+            "hire_date": u.hire_date.isoformat() if u.hire_date else None,
         }
         for u in users
     ]
 
 
 def update_member(db: Session, user_id: int, body, admin_id: int):
+    import datetime
     if body.role not in ["USER", "ADMIN"]:
         raise HTTPException(status_code=400, detail="유효하지 않은 권한입니다. (USER 또는 ADMIN)")
     user = crud_user.get_user_by_id(db, user_id)
@@ -139,8 +141,14 @@ def update_member(db: Session, user_id: int, body, admin_id: int):
     user.role = body.role
     user.department = body.department
     user.position = body.position
+    if hasattr(body, "hire_date") and body.hire_date:
+        user.hire_date = datetime.date.fromisoformat(body.hire_date)
     db.commit()
-    return {"id": user.id, "name": user.name, "role": user.role, "department": user.department, "position": user.position}
+    return {
+        "id": user.id, "name": user.name, "role": user.role,
+        "department": user.department, "position": user.position,
+        "hire_date": user.hire_date.isoformat() if user.hire_date else None,
+    }
 
 
 def update_member_role(db: Session, user_id: int, new_role: str, admin_id: int):

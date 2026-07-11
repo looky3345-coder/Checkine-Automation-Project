@@ -8,6 +8,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from sqlalchemy import and_
 from pydantic import BaseModel
+from typing import Optional
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
@@ -41,6 +42,7 @@ class MemberUpdate(BaseModel):
     role: str
     department: str
     position: str
+    hire_date: Optional[str] = None
 
 class LocationUpdate(BaseModel):
     latitude: float

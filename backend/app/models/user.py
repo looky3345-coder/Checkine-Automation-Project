@@ -1,4 +1,4 @@
-from sqlalchemy import Column, ForeignKeyConstraint, UniqueConstraint, Integer, String, DateTime, Text, ForeignKey
+from sqlalchemy import Column, ForeignKeyConstraint, UniqueConstraint, Integer, String, DateTime, Text, ForeignKey, Date
 from .base import HasBranchColumn, Base
 import datetime
 
@@ -15,6 +15,7 @@ class User(Base, HasBranchColumn):
     auth_provider = Column(String(20), default="LOCAL") # 'LOCAL' 또는 'GOOGLE'
     department = Column(String(50), nullable=True, default=None)
     position = Column(String(50), nullable=True, default=None)
+    hire_date = Column(Date, nullable=True)
     __table_args__ = (
         UniqueConstraint("id", "branch_id", name="uix_user_id_branch"),
     )
