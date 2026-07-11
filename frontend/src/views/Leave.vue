@@ -140,16 +140,16 @@
             <input v-model="form.start_date" type="date" required :min="today"
               class="w-full px-4 py-3 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-xl text-[16px] md:text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all" />
           </div>
-          <div v-else class="grid grid-cols-2 gap-3">
+          <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="space-y-1.5">
               <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase px-1">시작일</label>
               <input v-model="form.start_date" type="date" required :min="today"
-                class="w-full px-4 py-3 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-xl text-[16px] md:text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all" />
+                class="w-full px-3 py-2.5 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-xl text-[16px] focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all" />
             </div>
             <div class="space-y-1.5">
               <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase px-1">종료일</label>
               <input v-model="form.end_date" type="date" required :min="form.start_date || today"
-                class="w-full px-4 py-3 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-xl text-[16px] md:text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all" />
+                class="w-full px-3 py-2.5 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-xl text-[16px] focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all" />
             </div>
           </div>
 
