@@ -187,6 +187,15 @@ docker compose up -d
 
 ---
 
+### Phase 12 — 모바일 웹 UX 개선
+
+- 사이드바 초기값 수정 — 모바일(`< 768px`)에서 기본값 closed로 변경 (기존: 오버레이 열린 채 시작)
+- iOS 자동 줌 방지 — 퇴근 메모 textarea `font-size` 16px 고정 (16px 미만 시 iOS 자동 줌 발생)
+- Toast 알림 safe-area 대응 — `env(safe-area-inset-bottom)` 적용으로 홈 인디케이터 / 내비바 가림 방지
+- 직원 관리 테이블 스크롤 힌트 — 모바일에서 "← 좌우로 스크롤하세요" 안내 문구 추가
+
+---
+
 ### Phase 13 — 로그인 페이지 보완 및 비밀번호 찾기 기능
 
 - 로그인 input 전체 `font-size: 16px` 고정 (iOS 자동 줌 방지)
@@ -197,15 +206,6 @@ docker compose up -d
   - `POST /api/auth/forgot-password` — 이메일로 재설정 링크 발송
   - `POST /api/auth/reset-password` — 토큰 검증 + 비밀번호 변경
   - `/reset-password` 전용 페이지 추가
-
----
-
-### Phase 12 — 모바일 웹 UX 개선
-
-- 사이드바 초기값 수정 — 모바일(`< 768px`)에서 기본값 closed로 변경 (기존: 오버레이 열린 채 시작)
-- iOS 자동 줌 방지 — 퇴근 메모 textarea `font-size` 16px 고정 (16px 미만 시 iOS 자동 줌 발생)
-- Toast 알림 safe-area 대응 — `env(safe-area-inset-bottom)` 적용으로 홈 인디케이터 / 내비바 가림 방지
-- 직원 관리 테이블 스크롤 힌트 — 모바일에서 "← 좌우로 스크롤하세요" 안내 문구 추가
 
 ---
 
@@ -224,7 +224,32 @@ docker compose up -d
 
 ---
 
+### Phase 15 — 연차 잔여 관리 및 근태 엑셀 내보내기
+
+- **연차 잔여 관리**
+  - `LeaveBalance` 모델 추가 — 직원별 연도별 연차 총량 관리
+  - 근로기준법 제60조 기준 연차 자동 계산 (1년 미만: 월 1일 / 1년↑: 15일 / 3년↑: 2년마다 1일 추가, 최대 25일)
+  - 토·일 제외 영업일 계산 — 금~월 신청 시 실제 차감일 2일로 처리
+  - 반차 0.5일 차감, 병가 차감 없음
+  - 신청 시 잔여 연차 부족 검증 + 승인 시 재검증
+  - 신청 모달에 차감 예정 일수 및 잔여 → 신청 후 잔여 미리보기 표시
+  - 관리자 연차 관리 탭 — 직원별 총/사용/잔여 조회 및 수동 수정
+  - `User.hire_date`(입사일) 추가 — 사업장 관리 직원 편집 모달에서 설정
+  - API: `GET /api/leave/my/balance`, `GET /api/leave/calc-days`, `GET /api/leave/admin/balances`, `PATCH /api/leave/admin/balance/{user_id}`
+
+- **근태 데이터 엑셀 내보내기**
+  - 관리자 전용 — 연·월 선택 후 `.xlsx` 다운로드
+  - 항목: 이름 / 부서 / 직위 / 날짜 / 출근·퇴근 시간 / 근무시간 / 지각 / 조퇴 / 상태 / 메모
+  - 헤더 스타일링, 교번 행 색상, 자동 필터, 1행 틀 고정 적용
+  - API: `GET /api/admin/export/attendance?year=&month=`
+
+---
+
 ## 향후 계획
 
-- [ ] PWA 적용 (오프라인 지원, 홈 화면 추가)
-- [ ] pytest API 테스트 작성
+| 순서 | 항목 | 내용 |
+|------|------|------|
+| 1 | **pytest API 테스트** | conftest.py, TestClient, 주요 API 시나리오 테스트 작성 |
+| 2 | **공휴일 처리** | 휴가 영업일 계산 시 법정공휴일 자동 제외 |
+| 3 | **DB 마이그레이션 관리** | Alembic 도입 — 컬럼 추가 시 수동 ALTER 불필요 |
+| 4 | **PWA 적용** | 오프라인 지원, 홈 화면 추가, 푸시 알림 |
