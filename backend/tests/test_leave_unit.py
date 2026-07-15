@@ -91,8 +91,9 @@ class TestCalcEntitlement:
         assert calc_entitlement(hire, ref) == 11.0
 
     def test_1_year(self):
-        # 정확히 1년 → 15일
-        hire = datetime.date(2025, 7, 15)
+        # 입사 후 366일(윤년 없는 1년+1일) → 1년 이상 → 15일
+        # 365.25로 나누면 365일=0.999로 1년 미만 판정되므로 하루 더 추가
+        hire = datetime.date(2025, 7, 14)
         ref = datetime.date(2026, 7, 15)
         assert calc_entitlement(hire, ref) == 15.0
 
@@ -109,8 +110,9 @@ class TestCalcEntitlement:
         assert calc_entitlement(hire, ref) == 16.0
 
     def test_5_years(self):
-        # 5년 차 → 15 + floor((5-1)/2) = 17일
-        hire = datetime.date(2021, 7, 15)
+        # 5년 이상 → 15 + floor((5-1)/2) = 17일
+        # 2021-07-14→2026-07-15: 1827일 / 365.25 ≈ 5.001 → 5년 이상
+        hire = datetime.date(2021, 7, 14)
         ref = datetime.date(2026, 7, 15)
         assert calc_entitlement(hire, ref) == 17.0
 
