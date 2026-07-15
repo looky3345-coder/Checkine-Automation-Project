@@ -243,13 +243,34 @@ docker compose up -d
   - 헤더 스타일링, 교번 행 색상, 자동 필터, 1행 틀 고정 적용
   - API: `GET /api/admin/export/attendance?year=&month=`
 
+### Phase 16 — pytest API 테스트
+
+- **테스트 인프라 구성**
+  - `pytest.ini`: `pythonpath = . app` 으로 Docker PYTHONPATH 환경 미러링
+  - `conftest.py`: SQLite StaticPool 인메모리 DB, Firebase mock, `get_db` 오버라이드, JWT 픽스처
+  - `tests/__init__.py` 미사용 — `/app/__init__.py` 존재 시 pytest가 패키지 루트를 `/`로 올라가는 버그 방지
+- **단위 테스트** (`test_leave_unit.py`) — HTTP/DB 없이 순수 함수 검증
+  - `calc_business_days`: 주말, 공휴일(광복절·추석·신정), 월 경계 케이스 9개
+  - `calc_entitlement`: 1개월 미만·6개월·11개월 상한·1년·2년·3년·5년·25년·30년 10개
+- **인증 API 테스트** (`test_auth.py`) 10개
+  - 로컬 로그인 성공/비밀번호 오류/미가입 이메일/관리자 role 반환
+  - 토큰 갱신 성공/access token으로 refresh 시도 거부/잘못된 토큰 거부
+  - 미들웨어 인증 — 무토큰 401 / 잘못된 토큰 401 / 유효 토큰 통과
+- **휴가 API 통합 테스트** (`test_leave_api.py`) 19개
+  - 영업일 계산 미리보기 (평일·반차·주말)
+  - 잔여 연차 조회 (총/사용/잔여 일치 검증)
+  - 연차·반차·병가 신청 성공, 주말 신청 400, 종료일 역순 400
+  - 내 신청 목록 / 승인된 목록 조회
+  - 관리자 전체 조회 / 직원 권한으로 403 / 승인·반려 처리 / 이중 처리 방지
+  - 연차 수동 조정, 잔여 일괄 조회, 신청 취소 / 미존재 건 404
+- **실행 방법**: `docker compose exec backend python -m pytest tests/ -v`
+- **최종 결과**: 49/49 PASSED
+
 ---
 
 ## 향후 계획
 
 | 순서 | 항목 | 내용 |
 |------|------|------|
-| 1 | **pytest API 테스트** | conftest.py, TestClient, 주요 API 시나리오 테스트 작성 |
-| 2 | **공휴일 처리** | 휴가 영업일 계산 시 법정공휴일 자동 제외 |
-| 3 | **DB 마이그레이션 관리** | Alembic 도입 — 컬럼 추가 시 수동 ALTER 불필요 |
-| 4 | **PWA 적용** | 오프라인 지원, 홈 화면 추가, 푸시 알림 |
+| 1 | **DB 마이그레이션 관리** | Alembic 도입 — 컬럼 추가 시 수동 ALTER 불필요 |
+| 2 | **PWA 적용** | 오프라인 지원, 홈 화면 추가, 푸시 알림 |
