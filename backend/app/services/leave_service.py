@@ -1,6 +1,7 @@
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 import datetime
+import holidays as kr_holidays
 
 from models.leave_request import LeaveRequest
 from models.leave_balance import LeaveBalance
@@ -17,12 +18,18 @@ LEAVE_TYPE_LABELS = {
 
 # ── 유틸 ──────────────────────────────────────────────────────
 
+def _get_kr_holidays(start: datetime.date, end: datetime.date):
+    years = range(start.year, end.year + 1)
+    return kr_holidays.country_holidays("KR", years=years)
+
+
 def calc_business_days(start: datetime.date, end: datetime.date) -> float:
-    """토·일 제외 영업일 수 계산"""
+    """토·일 및 한국 법정공휴일 제외 영업일 수 계산"""
+    kr = _get_kr_holidays(start, end)
     days = 0
     cur = start
     while cur <= end:
-        if cur.weekday() < 5:  # 0=월 ~ 4=금
+        if cur.weekday() < 5 and cur not in kr:
             days += 1
         cur += datetime.timedelta(days=1)
     return float(days)
