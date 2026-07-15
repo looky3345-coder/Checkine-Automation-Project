@@ -9,7 +9,15 @@ pytest 공용 픽스처 및 테스트 DB 설정.
   5. get_db 오버라이드 → 모든 엔드포인트가 SQLite 세션 사용
 """
 import os
+import sys
 import datetime
+
+# ── 0. sys.path 보정 ─────────────────────────────────────────────────
+# Docker PYTHONPATH=/app/app 만 설정돼 있어 'app.models.base' 등을
+# 찾으려면 /app/ (backend/ 루트) 도 필요함.
+_backend_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if _backend_root not in sys.path:
+    sys.path.insert(0, _backend_root)
 
 # ── 1. 환경변수 (다른 임포트 전에 반드시 설정) ──────────────────────
 os.environ.setdefault("SECRET_KEY", "test-secret-key-for-pytest-only")
