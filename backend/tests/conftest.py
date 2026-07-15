@@ -15,9 +15,9 @@ import datetime
 # ── 0. sys.path 보정 ─────────────────────────────────────────────────
 # Docker PYTHONPATH=/app/app 만 설정돼 있어 'app.models.base' 등을
 # 찾으려면 /app/ (backend/ 루트) 도 필요함.
+# 절대 경로로 강제 삽입 (pytest 가 '' 를 다른 경로로 변경할 수 있어서)
 _backend_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-if _backend_root not in sys.path:
-    sys.path.insert(0, _backend_root)
+sys.path.insert(0, _backend_root)  # 중복이어도 무관, 앞에 있어야 함
 
 # ── 1. 환경변수 (다른 임포트 전에 반드시 설정) ──────────────────────
 os.environ.setdefault("SECRET_KEY", "test-secret-key-for-pytest-only")
