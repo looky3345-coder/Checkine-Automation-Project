@@ -1,11 +1,30 @@
 # app/routers/user.py
-from fastapi import APIRouter, UploadFile, File, Form, Depends
+from fastapi import APIRouter, UploadFile, File, Form, Depends, Header
 from sqlalchemy.orm import Session
 
-from database import get_db 
-from services import user_service # 💡 핵심: 서비스 임포트
+from database import get_db
+from services import user_service
+from crud import crud_user
+from utils.security import jwt, SECRET_KEY, ALGORITHM
 
 router = APIRouter(prefix="/api/user", tags=["User Profile"])
+
+
+@router.get("/me")
+def get_me(db: Session = Depends(get_db), authorization: str = Header(...)):
+    token = authorization.split(" ")[1]
+    payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+    user_id = int(payload.get("sub"))
+    user = crud_user.get_user_by_id(db, user_id)
+    return {
+        "user_id": user.id,
+        "user_name": user.name,
+        "email": user.email,
+        "role": user.role,
+        "picture": user.picture,
+        "department": user.department,
+        "position": user.position,
+    }
 
 @router.put("/profile")
 async def update_profile(

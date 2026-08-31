@@ -25,7 +25,10 @@
         :class="isError ? 'bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 border border-red-100 dark:border-red-800/50' : 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-800/50'">
         <AlertCircle v-if="isError" class="size-4 shrink-0" />
         <CheckCircle2 v-else class="size-4 shrink-0" />
-        <p class="text-xs md:text-sm">{{ sysMessage }}</p>
+        <p class="text-xs md:text-sm flex-1">{{ sysMessage }}</p>
+        <button type="button" @click="sysMessage = ''" class="shrink-0 opacity-50 hover:opacity-100 transition-opacity">
+          <X class="size-3.5" />
+        </button>
       </div>
 
       <div class="flex p-1 bg-zinc-100 dark:bg-zinc-900/50 rounded-xl mb-6 transition-colors">
@@ -46,7 +49,7 @@
           <div class="relative">
             <User class="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400 dark:text-zinc-500 transition-colors" />
             <input v-model="formData.name" type="text" placeholder="홍길동" required
-              class="w-full pl-10 pr-4 py-3 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 rounded-xl text-sm md:text-base focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/50 outline-none transition-all" />
+              class="w-full pl-10 pr-4 py-3 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 rounded-xl text-[16px] md:text-base focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/50 outline-none transition-all" />
           </div>
         </div>
 
@@ -55,23 +58,30 @@
           <div class="relative">
             <Mail class="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400 dark:text-zinc-500 transition-colors" />
             <input v-model="formData.email" type="email" placeholder="user@example.com" required
-              class="w-full pl-10 pr-4 py-3 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 rounded-xl text-sm md:text-base focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/50 outline-none transition-all" />
+              class="w-full pl-10 pr-4 py-3 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 rounded-xl text-[16px] md:text-base focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/50 outline-none transition-all" />
           </div>
         </div>
 
         <div class="space-y-1.5">
           <div class="flex justify-between items-center px-1">
             <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase transition-colors">Password</label>
-            <a v-if="mode === 'login'" href="#"
-              class="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors">비밀번호 찾기</a>
+            <button v-if="mode === 'login'" type="button" @click="showForgotModal = true"
+              class="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors">비밀번호 찾기</button>
           </div>
           <div class="relative">
             <Lock class="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400 dark:text-zinc-500 transition-colors" />
             <input v-model="formData.password" type="password" placeholder="••••••••" required
-              class="w-full pl-10 pr-4 py-3 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 rounded-xl text-sm md:text-base focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/50 outline-none transition-all" />
+              class="w-full pl-10 pr-4 py-3 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 rounded-xl text-[16px] md:text-base focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/50 outline-none transition-all" />
           </div>
         </div>
-
+        <div v-if="mode === 'signup'" class="space-y-1.5 animate-fade-in-up">
+  <label class="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase px-1 transition-colors">Invite Code</label>
+  <div class="relative">
+    <Hash class="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400 dark:text-zinc-500 transition-colors" />
+    <input v-model="formData.inviteCode" type="text" placeholder="사업장 초대 코드를 입력하세요" required
+      class="w-full pl-10 pr-4 py-3 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 rounded-xl text-[16px] md:text-base focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/50 outline-none transition-all" />
+  </div>
+</div>
         <button type="submit" :disabled="isLoading"
           class="w-full py-3 mt-2 bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-200 text-white dark:text-zinc-900 rounded-xl font-bold flex items-center justify-center gap-2 transition-all disabled:opacity-70 shadow-md">
           <Loader2 v-if="isLoading" class="size-4 animate-spin" />
@@ -99,6 +109,49 @@
       </button>
     </div>
   </div>
+
+  <!-- 비밀번호 찾기 모달 -->
+  <Teleport to="body">
+    <div v-if="showForgotModal"
+      class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-zinc-900/40 dark:bg-zinc-900/80 backdrop-blur-sm animate-fade-in-up">
+      <div class="bg-white dark:bg-zinc-800 p-6 md:p-8 rounded-2xl md:rounded-3xl shadow-2xl max-w-sm w-full border border-transparent dark:border-zinc-700">
+        <h3 class="text-lg font-bold text-zinc-800 dark:text-zinc-100 mb-1">비밀번호 찾기</h3>
+        <p class="text-sm text-zinc-500 dark:text-zinc-400 mb-5">가입한 이메일을 입력하면 재설정 링크를 보내드립니다.</p>
+
+        <div v-if="forgotSuccess" class="text-center space-y-4">
+          <div class="bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-800/50 rounded-xl p-4 text-sm font-bold">
+            이메일을 확인해주세요. 재설정 링크가 발송됩니다.
+          </div>
+          <button @click="showForgotModal = false; forgotSuccess = false; forgotEmail = ''"
+            class="w-full py-3 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 rounded-xl font-bold transition-all">
+            닫기
+          </button>
+        </div>
+
+        <form v-else @submit.prevent="handleForgotPassword" class="space-y-4">
+          <div class="relative">
+            <Mail class="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400 dark:text-zinc-500" />
+            <input v-model="forgotEmail" type="email" placeholder="user@example.com" required
+              class="w-full pl-10 pr-4 py-3 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 rounded-xl text-[16px] md:text-base focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/50 outline-none transition-all" />
+          </div>
+          <div v-if="forgotError" class="p-3 rounded-xl bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 border border-red-100 dark:border-red-800/50 text-sm font-bold">
+            {{ forgotError }}
+          </div>
+          <div class="flex gap-2">
+            <button type="button" @click="showForgotModal = false; forgotEmail = ''; forgotError = ''"
+              class="flex-1 py-3 bg-zinc-100 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl font-bold transition-all">
+              취소
+            </button>
+            <button type="submit" :disabled="forgotLoading"
+              class="flex-[2] py-3 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 rounded-xl font-bold flex items-center justify-center gap-2 transition-all disabled:opacity-70">
+              <Loader2 v-if="forgotLoading" class="size-4 animate-spin" />
+              <span v-else>링크 발송</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </Teleport>
 
   <Teleport to="body">
     <div v-if="showWelcomeModal"
@@ -131,24 +184,55 @@
 <script setup>
 import { ref, reactive } from 'vue';
 import { useAuthStore } from '@/stores/auth';
-import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
-import { setPersistence, browserSessionPersistence } from "firebase/auth";
+import { signInWithPopup, GoogleAuthProvider, setPersistence, browserLocalPersistence } from "firebase/auth";
 import { auth } from '../firebase';
-import { Mail, Lock, User, ArrowRight, Loader2, AlertCircle, CheckCircle2, PartyPopper } from 'lucide-vue-next';
+import { Mail, Lock, User, ArrowRight, Loader2, AlertCircle, CheckCircle2, PartyPopper, Hash, X } from 'lucide-vue-next';
+import http from '@/api/axios';
 
 const authStore = useAuthStore();
 
-const mode = ref('login'); // 'login' | 'signup'
+// 상대경로(/static/...)를 절대경로로 변환하는 헬퍼 (업로드된 프로필 사진 처리)
+const resolveProfilePicture = (picture) => {
+  if (!picture) return null;
+  if (!picture.startsWith('http')) {
+    const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
+    const cleanPath = picture.split('?')[0];
+    return `${baseUrl}${cleanPath}?t=${new Date().getTime()}`;
+  }
+  return picture; // 이미 절대 URL (Google 사진 등)
+};
+
+const mode = ref('login');
 const isLoading = ref(false);
 const isError = ref(false);
 const sysMessage = ref('');
 const showWelcomeModal = ref(false);
-const errorMessage = ref('');
+
+const showForgotModal = ref(false);
+const forgotEmail = ref('');
+const forgotLoading = ref(false);
+const forgotError = ref('');
+const forgotSuccess = ref(false);
+
+const handleForgotPassword = async () => {
+  forgotLoading.value = true;
+  forgotError.value = '';
+  try {
+    await http.post('/api/auth/forgot-password', { email: forgotEmail.value });
+    forgotSuccess.value = true;
+  } catch (error) {
+    forgotError.value = error.response?.data?.detail || '오류가 발생했습니다.';
+  } finally {
+    forgotLoading.value = false;
+  }
+};
 
 const formData = reactive({
   name: '',
   email: '',
-  password: ''
+  password: '',
+  inviteCode : '',
+  tempUserData: null
 });
 
 const switchMode = (newMode) => {
@@ -156,7 +240,7 @@ const switchMode = (newMode) => {
   sysMessage.value = '';
   formData.name = '';
   formData.password = '';
-  // 이메일은 편의상 남겨둡니다.
+  formData.inviteCode = '';
 };
 
 const showMessage = (msg, error = false) => {
@@ -165,129 +249,191 @@ const showMessage = (msg, error = false) => {
   setTimeout(() => { sysMessage.value = ''; }, 5000);
 };
 
-// 모달 팝업 닫기 후 로그인 창으로 이동하기
 const closeModalAndLogin = () => {
   showWelcomeModal.value = false;
-
-  if (mode.value === 'signup') {
-    switchMode('login');
-  } else if (formData.tempUserData) {
-    // 💡 tempUserData 안에 있는 값들을 스토어에 그대로 주입
+  
+  if (formData.tempUserData) {
+    // 💡 이제 authStore.login 액션이 실행되면서 localStorage와 Pinia가 동시에 꽉 채워집니다.
     authStore.login(formData.tempUserData);
-
-    formData.tempUserData = null; // 사용 후 비우기
+    formData.tempUserData = null;
+  } else {
+    switchMode('login');
   }
 };
-
-// 폼 제출 핸들러 (로컬 로그인 / 회원가입 분기)
+// 1. 로컬 로그인 / 회원가입 핸들러
 const handleSubmit = async () => {
   isLoading.value = true;
   sysMessage.value = '';
 
   try {
-    const endpoint = mode.value === 'login' ? '/api/auth/login/local' : '/api/auth/signup';
-    const res = await fetch(`${endpoint}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Bypass-Tunnel-Reminder': 'true'},
-      body: JSON.stringify(formData)
-    });
+    // ==========================================
+    // 1. 로그인 모드일 때 처리
+    // ==========================================
+    if (mode.value === 'login') {
+      const endpoint = '/api/auth/login/local';
+      const payload = { email: formData.email, password: formData.password };
+      
+      const res = await http.post(endpoint, payload);
+      const data = res.data; 
 
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || '요청 처리 중 오류가 발생했습니다.');
+      const finalPicture = resolveProfilePicture(data.picture);
 
-    if (mode.value === 'signup') {
-      showWelcomeModal.value = true;
-    } else {
-
-      let finalPicture = data.picture || null;
-      if (finalPicture && finalPicture.includes('localhost:8000')) {
-        const cleanUrl = finalPicture.split('?')[0];
-        finalPicture = `${cleanUrl}?t=${new Date().getTime()}`;
-      }
-      formData.tempUserData = {
-        userId: data.user_id,      // data.user_id -> userId
-        userName: data.user_name,  // data.user_name -> userName
-        role: data.role || "USER",
-        picture: finalPicture,
-        email: data.email,
-        provider: 'LOCAL'
-      };
-
-      // 모달에 이름 표시를 위해 설정
-      formData.name = data.user_name;
-      showWelcomeModal.value = true;
-    }
-  } catch (error) {
-    showMessage(error.message, true);
-  } finally {
-    isLoading.value = false;
-  }
-};
-
-// 구글 로그인 함수
-const handleGoogleLogin = async () => {
-  const provider = new GoogleAuthProvider();
-  isLoading.value = true;
-
-  try {
-    // 1. 세션 유지 설정
-    await setPersistence(auth, browserSessionPersistence);
-
-    // 2. 구글 팝업 실행
-    const result = await signInWithPopup(auth, provider);
-    const user = result.user;
-    const idToken = await user.getIdToken(true);
-
-    // 3. 우리 백엔드 서버에 검증 요청
-    const response = await fetch('/api/auth/google', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Bypass-Tunnel-Reminder': 'true'},
-      body: JSON.stringify({ token: idToken })
-    });
-
-    const data = await response.json();
-
-    if (response.ok) {
-      console.log("구글 로그인 성공 데이터:", data);
-
-      let finalPicture = data.picture || user.photoURL || null;
-      if (finalPicture && finalPicture.includes('localhost:8000')) {
-        const cleanUrl = finalPicture.split('?')[0];
-        finalPicture = `${cleanUrl}?t=${new Date().getTime()}`;
-      }
-
-      // 💡 [중요] 즉시 로그인(authStore.login)하지 않고 데이터를 임시 보관!
-      // 그래야 Home.vue의 watch가 작동하지 않아 페이지가 이동되지 않습니다.
+      // 💡 Pinia 규격(userId, userName)에 완벽하게 일치시킴
       formData.tempUserData = {
         userId: data.user_id,
         userName: data.user_name,
         role: data.role || "USER",
         picture: finalPicture,
-        email: data.email || user.email,
-        provider: 'GOOGLE'
+        email: data.email,
+        provider: 'LOCAL',
+        token: data.token || null,
+        refresh_token: data.refresh_token || null,
+        department: data.department || null,
+        position: data.position || null,
       };
 
-      // 💡 모달에 표시될 이름 설정 및 모달 오픈
       formData.name = data.user_name;
-
-      // 약간의 지연 시간을 주어 브라우저 포커스가 완전히 돌아온 후 모달을 띄웁니다.
-      setTimeout(() => {
-        showWelcomeModal.value = true;
-        isLoading.value = false;
-      }, 100);
-
-      // 세션 토큰은 미리 저장
-      sessionStorage.setItem('token', idToken);
-    } else {
-      throw new Error(data.detail || "구글 인증 실패");
+      showWelcomeModal.value = true;
+      return; 
     }
+
+    // ==========================================
+    // 2. 회원가입(signup) 모드일 때 로직 분리
+    // ==========================================
+    if (formData.tempUserData && formData.tempUserData.provider === 'GOOGLE') {
+      const endpoint = '/api/auth/signup/google';
+      const payload = {
+        uid: formData.tempUserData.uid,
+        email: formData.tempUserData.email,
+        name: formData.name, 
+        picture: formData.tempUserData.picture,
+        inviteCode: formData.inviteCode 
+      };
+
+      const res = await http.post(endpoint, payload);
+      const data = res.data; // 💡 백엔드가 리턴해 준 가입 완료된 유저 정보
+
+      // 💡 핵심: Pinia 스토어 액션(login)이 기대하는 정확한 키 규칙으로 변환하여 대기
+      formData.tempUserData = {
+        userId: data.user_id,
+        userName: data.user_name,
+        role: data.role || "USER",
+        picture: data.picture || formData.tempUserData.picture,
+        email: data.email || formData.tempUserData.email,
+        provider: 'GOOGLE',
+        department: data.department || null,
+        position: data.position || null,
+      };
+
+      if (formData.tempUserData.userId) {
+        sessionStorage.setItem('token', formData.tempUserData.userId); 
+      }
+      
+      formData.name = data.user_name;
+      showWelcomeModal.value = true;
+    } 
+    else {
+      const endpoint = '/api/auth/signup/invite';
+      const payload = { 
+        email: formData.email, 
+        password: formData.password, 
+        name: formData.name, 
+        inviteCode: formData.inviteCode 
+      };
+
+      const res = await http.post(endpoint, payload);
+      const data = res.data;
+      formData.tempUserData = {
+        userId: data.user_id,
+        userName: data.user_name,
+        role: data.role || 'USER',
+        picture: resolveProfilePicture(data.picture),
+        email: data.email,
+        provider: 'LOCAL',
+        token: data.token || null,
+        refresh_token: data.refresh_token || null,
+        department: data.department || null,
+        position: data.position || null,
+      };
+      formData.name = data.user_name;
+      showWelcomeModal.value = true;
+    }
+
   } catch (error) {
-    console.error("구글 로그인 에러:", error);
-    showMessage("구글 로그인 중 오류가 발생했습니다.", true);
+    const serverDetail = error.response?.data?.detail;
+    const errorMsg = typeof serverDetail === 'string' 
+      ? serverDetail 
+      : serverDetail?.message || '요청 처리 중 오류가 발생했습니다.';
+      
+    showMessage(errorMsg, true);
+  } finally {
     isLoading.value = false;
   }
 };
 
+// 2. 구글 로그인 함수
+const handleGoogleLogin = async () => {
+  const provider = new GoogleAuthProvider();
+  isLoading.value = true;
+
+  try {
+    await setPersistence(auth, browserLocalPersistence);
+    const result = await signInWithPopup(auth, provider);
+    const user = result.user;
+    const idToken = await user.getIdToken(true);
+
+    const res = await http.post('/api/auth/google', { token: idToken });
+    const data = res.data;
+
+    const finalPicture = resolveProfilePicture(data.picture);
+
+    formData.tempUserData = {
+      userId: data.user_id,
+      userName: data.user_name,
+      role: data.role || 'USER',
+      picture: finalPicture,
+      email: data.email,
+      provider: 'GOOGLE',
+      token: data.token || null,
+      refresh_token: data.refresh_token || null,
+      department: data.department || null,
+      position: data.position || null,
+    };
+    formData.name = data.user_name;
+
+    showWelcomeModal.value = true;
+    sessionStorage.setItem('token', idToken);
+    
+  } catch (error) {
+    console.error("구글 로그인 에러:", error);
+    
+    // 💡 핵심: 백엔드에서 보낸 에러 정보 확인
+    const errorDetail = error.response?.data?.detail;
+
+    if (error.response?.status === 400 && errorDetail?.needs_onboarding) {
+      // 1. 신규 유저 정보 저장 (백엔드에서 받은 데이터 활용)
+      formData.tempUserData = {
+        uid: errorDetail.uid,
+        email: errorDetail.email,
+        name: errorDetail.name,
+        picture: errorDetail.picture,
+        provider: 'GOOGLE'
+      };
+
+      // 2. 가입 모드로 전환 (이걸 하면 초대코드 입력창이 뜨도록 UI 구성되어 있어야 합니다)
+      mode.value = 'signup'; 
+      formData.name = errorDetail.name;
+      formData.email = errorDetail.email;
+
+      showMessage("거의 다 되었습니다! 초대 코드를 입력하여 가입을 완료해주세요.");
+    } else {
+      // 일반적인 로그인 실패
+      const errorMsg = errorDetail?.message || "구글 로그인 중 오류가 발생했습니다.";
+      showMessage(errorMsg, true);
+    }
+    isLoading.value = false;
+  }
+};
 </script>
 
 <style scoped>

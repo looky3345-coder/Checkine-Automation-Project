@@ -8,6 +8,13 @@ def get_user(db: Session, user_id: int):
 def get_attendance_by_date(db: Session, user_id: int, date_str: str):
     return db.query(Attendance).filter(Attendance.user_id == user_id, Attendance.date == date_str).first()
 
+def get_unfinished_previous_record(db: Session, user_id: int, today_str: str):
+    return db.query(Attendance).filter(
+        Attendance.user_id == user_id,
+        Attendance.status == "WORKING",
+        Attendance.date < today_str
+    ).first()
+
 def get_attendance_by_id(db: Session, attendance_id: int):
     return db.query(Attendance).filter(Attendance.id == attendance_id).first()
 
@@ -21,6 +28,9 @@ def update_record(db: Session, record):
     db.commit()
     db.refresh(record)
     return record
+
+def get_today_all_records(db: Session, date_str: str):
+    return db.query(Attendance).filter(Attendance.date == date_str).all()
 
 def get_monthly_records(db: Session, user_id: int, year_month: str):
     return db.query(Attendance).filter(

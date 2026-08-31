@@ -128,7 +128,7 @@ import { ref, reactive, onMounted } from 'vue';
 import { useAuthStore } from '@/stores/auth';
 // 아이콘 추가 임포트: Briefcase, Award 필수!
 import { Camera, User, Shield, Mail, CheckCircle2, AlertCircle, Loader2, Briefcase, Award } from 'lucide-vue-next';
-
+import http from '@/api/axios';
 const authStore = useAuthStore();
 
 const isLoading = ref(false);
@@ -142,8 +142,20 @@ const formData = reactive({
   name: ''
 });
 
-onMounted(() => {
+onMounted(async () => {
   formData.name = authStore.userName;
+  try {
+    const res = await http.get('/api/user/me');
+    const data = res.data;
+    authStore.userDept = data.department || '미지정 부서';
+    authStore.userPosition = data.position || '사원';
+    authStore.userRole = data.role;
+    localStorage.setItem('user_dept', authStore.userDept);
+    localStorage.setItem('user_position', authStore.userPosition);
+    localStorage.setItem('user_role', authStore.userRole);
+  } catch (e) {
+    // 조회 실패 시 기존 캐시 값 유지
+  }
 });
 
 const triggerFileInput = () => {
@@ -194,27 +206,27 @@ const handleUpdateProfile = async () => {
       submitData.append('profile_image', selectedFile.value);
     }
 
-    const res = await fetch('/api/user/profile', {
-      method: 'PUT',
-      body: submitData
-    });
+    // ✅ 수정 1: Axios는 FormData를 넣으면 자동으로 multipart/form-data 헤더를 설정합니다.
+    // 별도의 헤더 설정 없이 그대로 던지면 끝!
+    const res = await http.put('/api/user/profile', submitData);
 
-    if (!res.ok) {
-      const errorData = await res.json().catch(() => ({}));
-      // 💡 수정 1: errorDetail 이라는 없는 변수 때문에 생길 수 있는 에러 수정
-      console.error("서버 에러 상세:", errorData);
-      throw new Error(errorData.detail || '프로필 업데이트에 실패했습니다.');
-    }
+    // ✅ 수정 2: Axios는 성공(2xx) 시에만 여기로 옵니다. 
+    // res.ok 체크나 res.json() 호출이 아예 필요 없습니다.
+    const data = res.data; 
 
-    const data = await res.json();
-    authStore.userName = data.userName;
-    localStorage.setItem('user_name', data.userName);
+    // ✅ 수정 3: 백엔드 필드명(user_name 등)이 정확한지 확인하세요.
+    // 보통 FastAPI에서 snake_case를 쓴다면 data.user_name일 확률이 높습니다.
+    const updatedName = data.user_name || data.userName;
+    
+    authStore.userName = updatedName;
+    localStorage.setItem('user_name', updatedName);
 
     if (data.picture) {
-      // 💡 이 부분이 반드시 들어가 있어야 브라우저가 새 사진으로 인식합니다!
-      const cleanUrl = data.picture.split('?')[0];
-      const timestamp = new Date().getTime(); // 현재 시간을 밀리초로 가져옴
-      const finalUrl = `${cleanUrl}?t=${timestamp}`; // 예: user_1.png?t=1713612345
+      const rawUrl = data.picture.split('?')[0];
+      // 상대경로(/static/...)면 백엔드 API 주소를 앞에 붙여 절대경로로 변환
+      const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
+      const absoluteUrl = rawUrl.startsWith('http') ? rawUrl : `${baseUrl}${rawUrl}`;
+      const finalUrl = `${absoluteUrl}?t=${new Date().getTime()}`;
 
       authStore.userPicture = finalUrl;
       localStorage.setItem('user_picture', finalUrl);
@@ -227,8 +239,10 @@ const handleUpdateProfile = async () => {
     showMessage('프로필 정보가 영구 저장되었습니다!');
 
   } catch (error) {
-    console.error("실제 에러 내용:", error);
-    showMessage(error.message, true);
+    // ✅ 수정 4: 에러 발생 시 서버가 보낸 메시지는 error.response.data에 있습니다.
+    console.error("프로필 업데이트 에러 상세:", error);
+    const errorMsg = error.response?.data?.detail || '프로필 업데이트에 실패했습니다.';
+    showMessage(errorMsg, true);
   } finally {
     isLoading.value = false;
   }

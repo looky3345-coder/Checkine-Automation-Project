@@ -9,7 +9,7 @@ import path from 'path'
 export default defineConfig({
   plugins: [
     vue(),
-    vueDevTools(),
+    process.env.NODE_ENV !== 'production' && vueDevTools(),
     tailwindcss(),
   ],
   resolve: {

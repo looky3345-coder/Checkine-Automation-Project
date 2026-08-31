@@ -1,33 +1,38 @@
-from google import genai
+from groq import Groq, APIStatusError
 from sqlalchemy.orm import Session
 from datetime import datetime
-from models import Attendance
+from models.attendance import Attendance
 from utils.kst import get_kst_now
-from google.genai.errors import APIError
 from services.slack_service import get_today_deep_work_metrics
 import time
-# 🚨 주의: 실제 서비스 배포 시 API 키는 .env 파일로 숨기는 것을 권장합니다!
-GEMINI_API_KEY = "AIzaSyA8pwd_frX0BpueSfdl34fCMr1jB3_7plE" 
 
-# 💡 모델 객체 생성 방식이 Client 인스턴스 방식으로 변경되었습니다.
-client = genai.Client(api_key=GEMINI_API_KEY)
-MODEL_ID = 'gemini-2.5-flash-lite'
+import os
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+client = Groq(api_key=GROQ_API_KEY)
+MODEL_ID = "llama-3.1-8b-instant"
 
-def generate_with_retry(prompt, max_retries=5):
-    """503 에러 발생 시 최대 max_retries 만큼 재시도하는 래퍼 함수"""
+SYSTEM_KO = "당신은 근태 관리 AI 'Checkine'입니다. 반드시 한국어로만 답변하세요. 영어, 러시아어, 중국어 등 다른 언어 사용은 절대 금지입니다."
+
+def generate_with_retry(prompt, max_retries=5, system_prompt=SYSTEM_KO, max_tokens=None):
+    """429(rate limit) 에러 발생 시 최대 max_retries 만큼 재시도하는 래퍼 함수"""
     for attempt in range(max_retries):
         try:
-            response = client.models.generate_content(
+            kwargs = dict(
                 model=MODEL_ID,
-                contents=prompt
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": prompt}
+                ]
             )
-            return response.text.strip()
-            
-        except APIError as e:
-            if e.code in [503, 429]:
-                # 대기 시간을 2초 -> 4초 -> 8초 -> 16초로 더 길게 줍니다.
-                wait_time = 2 ** (attempt + 1) 
-                print(f"🚨 서버 과부하 감지 (503/429). {wait_time}초 후 재시도 합니다... ({attempt + 1}/{max_retries})")
+            if max_tokens:
+                kwargs["max_tokens"] = max_tokens
+            response = client.chat.completions.create(**kwargs)
+            return response.choices[0].message.content.strip()
+
+        except APIStatusError as e:
+            if e.status_code in [429, 503]:
+                wait_time = 2 ** (attempt + 1)
+                print(f"🚨 Groq 과부하 감지 ({e.status_code}). {wait_time}초 후 재시도... ({attempt + 1}/{max_retries})")
                 time.sleep(wait_time)
                 continue
             else:
@@ -35,7 +40,7 @@ def generate_with_retry(prompt, max_retries=5):
         except Exception as e:
             raise e
 
-    raise Exception("Gemini 서버가 현재 너무 혼잡하여 응답할 수 없습니다.")
+    raise Exception("Groq 서버가 현재 너무 혼잡하여 응답할 수 없습니다.")
 
 def analyze_commute_pattern(db: Session, user_id: int, current_time: datetime):
     past_records = db.query(Attendance).filter(
@@ -51,6 +56,12 @@ def analyze_commute_pattern(db: Session, user_id: int, current_time: datetime):
     current_minutes = current_time.hour * 60 + current_time.minute
     diff_minutes = current_minutes - avg_minutes
 
+    # 120분 초과 차이는 "매우 다른 시간"으로 처리 (이상값 방지)
+    if abs(diff_minutes) > 120:
+        diff_desc = f"평소와 매우 다른 시간에 {'늦게' if diff_minutes > 0 else '일찍'} 출근함"
+    else:
+        diff_desc = f"평소보다 {abs(int(diff_minutes))}분 {'늦게' if diff_minutes > 0 else '일찍'} 체크인함"
+
     yesterday_record = past_records[0]
     yesterday_context = "특이사항 없음"
     if yesterday_record.check_out_time:
@@ -61,30 +72,34 @@ def analyze_commute_pattern(db: Session, user_id: int, current_time: datetime):
         else:
             yesterday_context = "어제 정상적으로 칼퇴근함"
 
-    day_of_week = current_time.strftime("%A")
-    prompt = f"""
-    너는 스마트 근태 관리 시스템 'Checkine'의 AI 매니저야. 
-    오늘의 주인공은 파이썬을 주력으로 사용하는 'QA 엔지니어'이자 '자동화 스크립트 전문가'야.
+    요일_map = {"Monday": "월요일", "Tuesday": "화요일", "Wednesday": "수요일",
+               "Thursday": "목요일", "Friday": "금요일", "Saturday": "토요일", "Sunday": "일요일"}
+    day_of_week = 요일_map.get(current_time.strftime("%A"), current_time.strftime("%A"))
+    prompt = f"""아래 [출력 예시]와 똑같은 스타일로, [상황]에 맞는 출근 인사를 작성해.
 
-    [상황 데이터]
-    - 오늘 요일: {day_of_week}
-    - 평소보다: {abs(int(diff_minutes))}분 {'늦게' if diff_minutes > 0 else '일찍'} 체크인함
-    - 어제 상황: {yesterday_context}
+[출력 예시]
+오늘은 목요일인데 이렇게 일찍 출근하다니, 완전 배포 자동화 스크립트급이네! 🚀 오늘도 버그 없이 순항하길 바랄게! 😄
+수요일 아침부터 핫픽스 올리듯 빠르게 등장했네, 역시 QA 장인답다! ⚡ 오늘 하루도 롤백 없는 하루 되길! 🙌
+평소보다 조금 늦었지만 Selenium 테스트처럼 정확하게 제시간에 나타났어! 😎 오늘도 꼼꼼한 하루 기대할게! 🎯
 
-    [출력 규칙]
-    1. 1~2문장의 유머러스한 대화체로 말해. (반말/존댓말 섞인 친근한 어투)
-    2. IT/개발/QA 용어를 하나 이상 섞어서 비유해. (예: 버그, asyncio, Selenium, 배포, 핫픽스, 롤백, 무한루프 등)
-    3. 이모지를 2개 이상 꼭 섞어줘.
-    """
+[금지 사항]
+- 따옴표(" " ' ') 절대 사용 금지
+- 영어 단어 문장 중간 삽입 금지
+- 한자·일본어 섞기 금지
+- 숫자(몇 분, 몇 시간 등) 임의 생성 금지
+- 3문장 이상 작성 금지
+- "저의" 같은 1인칭 표현 금지 (상대방에게 말하듯 작성)
+
+[상황]
+- 요일: {day_of_week}
+- 출근 상황: {diff_desc}
+- 어제 상황: {yesterday_context}
+
+위 상황에 맞게 딱 2문장만 작성해:"""
     try:
-        # 💡 호출 방식이 client.models.generate_content 로 변경되었습니다.
-        response = client.models.generate_content(
-            model=MODEL_ID,
-            contents=prompt
-        )
-        return response.text.strip()
+        return generate_with_retry(prompt, max_tokens=120)
     except Exception as e:
-        print(f"GEMINI ERROR: {str(e)}") 
+        print(f"GEMINI ERROR: {str(e)}")
         return "AI 매니저가 잠시 디버깅 중이에요! 🛠️ 곧 위트 있는 분석을 가져올게요."
 
 
@@ -101,26 +116,37 @@ def analyze_work_hours(db: Session, user_id: int, current_work_seconds: int):
     slack_metrics = get_today_deep_work_metrics() or {"dnd_active": False, "status_text": ""}
     dnd_status = "Used Deepwork" if slack_metrics.get("dnd_active") else "Not Used"
 
-    prompt = f"""
-    너는 AI 비서 'Checkine'이야. 오늘 하루 고생한 QA 엔지니어에게 퇴근 인사를 해줘.
-    - 요일: {day_of_week}
-    - 오늘 총 근무시간: {hours:.1f}시간
-    - 평소보다 근무량 차이: {int(diff_minutes)}분
-    - 슬랙 방해금지(DND) 사용 여부: {dnd_status}
-    - 오늘 슬랙 상태창 메시지: {slack_metrics.get('status_text')}
+    요일_map = {"Monday": "월요일", "Tuesday": "화요일", "Wednesday": "수요일",
+               "Thursday": "목요일", "Friday": "금요일", "Saturday": "토요일", "Sunday": "일요일"}
+    day_of_week = 요일_map.get(day_of_week, day_of_week)
+    work_summary = f"오늘 {hours:.1f}시간 근무"
+    if hours <= 5:
+        work_summary += " (반차 또는 단축 근무 가능성)"
+    prompt = f"""아래 [출력 예시]와 똑같은 스타일로, [상황]에 맞는 퇴근 인사를 작성해.
 
-    위 데이터를 바탕으로 오늘의 '딥워크 몰입도'를 평가하는 퇴근 멘트를 짧게 한 문장으로 말해줘. 😊
-    추가 사항 : "만약 총 근무시간이 5시간 이하라면, 반차나 특별한 일정이 있었을 수 있으므로 '몰입도 부족'을 지적하기보다는 가벼운 안부를 묻는 방향으로 작성할 것."
-    """
+[출력 예시]
+오늘도 버그 없이 전 기능을 배포한 것처럼 완벽한 하루였어, 수고했어! 🌙
+딥워크 모드로 집중한 덕분에 오늘 하루 무결점 릴리즈 성공, 퇴근하자! 🎉
+오늘은 일찍 마무리하는 날이네, 내일을 위한 재충전 타임이야! 😊
+
+[금지 사항]
+- 따옴표(" " ' ') 절대 사용 금지
+- 영어 단어 문장 중간 삽입 금지
+- 한자·일본어 섞기 금지
+- 2문장 이상 작성 금지
+- "저의" 같은 1인칭 표현 금지
+
+[상황]
+- 요일: {day_of_week}
+- {work_summary}
+- 딥워크 집중 여부: {'집중함' if dnd_status == 'Used Deepwork' else '집중 안 함'}
+- 슬랙 상태창: {slack_metrics.get('status_text') or '없음'}
+
+위 상황에 맞게 딱 1문장만 작성해:"""
     try:
-        # 💡 여기도 신규 문법 적용
-        response = client.models.generate_content(
-            model=MODEL_ID,
-            contents=prompt
-        )
-        return response.text.strip()
+        return generate_with_retry(prompt, max_tokens=80)
     except Exception as e:
-        print(f"GEMINI ERROR: {str(e)}") 
+        print(f"GEMINI ERROR: {str(e)}")
         return "AI 매니저가 잠시 디버깅 중이에요! 🛠️ 곧 위트 있는 분석을 가져올게요."
 
 
@@ -150,15 +176,11 @@ def analyze_monthly_stats(total_days, avg_check_in, avg_work_hours, chart_data):
     """
     
     try:
-        response = client.models.generate_content(
-            model=MODEL_ID,
-            contents=prompt
-        )
-        return response.text.strip()
+        return generate_with_retry(prompt)
     except Exception as e:
-        print(f"GEMINI ERROR: {str(e)}") 
+        print(f"GEMINI ERROR: {str(e)}")
         return "AI 매니저가 잠시 디버깅 중이에요! 🛠️ 곧 위트 있는 분석을 가져올게요."
-    
+
 
 def generate_weekly_scrum_report(user_name: str, weekly_records: list):
     """일주일치 메모와 근무 시간을 바탕으로 주간 보고서를 생성합니다."""

@@ -2,7 +2,7 @@
   <!-- 💡 수정 1: 전체 세로 여백을 모바일에서 살짝 줄임 (space-y-4) -->
   <div class="max-w-5xl mx-auto space-y-4 md:space-y-6">
     <div>
-      <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100 transition-colors tracking-tight">Attendance Check</h1>
+      <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100 transition-colors tracking-tight">출퇴근 관리</h1>
       <p class="text-xs md:text-sm text-zinc-500 dark:text-zinc-400 mt-1 transition-colors">오늘의 근태 상태를 기록하고 관리하세요.</p>
     </div>
 
@@ -19,23 +19,29 @@
           <p class="text-4xl md:text-5xl font-bold text-zinc-800 dark:text-zinc-100 tracking-tight mt-1 md:mt-2">{{ currentTime }}</p>
         </div>
 
-        <!-- 💡 수정 4: 네트워크 연결 배지 크기 축소 -->
-        <div
-          class="flex items-center space-x-1.5 md:space-x-2 text-xs md:text-sm text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30 border border-transparent dark:border-emerald-800/50 px-2.5 py-1 md:px-3 md:py-1.5 rounded-full transition-colors">
-          <Wifi class="size-3 md:size-4" />
-          <span class="font-medium">사내 네트워크 연결됨</span>
+        <!-- 네트워크 연결 상태 배지 -->
+        <div class="flex items-center space-x-1.5 md:space-x-2 text-xs md:text-sm px-2.5 py-1 md:px-3 md:py-1.5 rounded-full transition-all duration-300"
+          :class="isConnected
+            ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30 border border-transparent dark:border-emerald-800/50'
+            : 'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800/50'">
+          <Wifi v-if="isConnected" class="size-3 md:size-4" />
+          <WifiOff v-else class="size-3 md:size-4" />
+          <span class="font-medium">
+            {{ isCheckingNetwork ? '연결 확인 중...' : isConnected ? '서버 연결됨' : '서버 연결 끊김' }}
+          </span>
+          <span v-if="isConnected" class="size-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
         </div>
 
         <!-- 💡 수정 5: 버튼 사이 간격과 상하 패딩(py) 조절 -->
         <div class="flex gap-3 md:gap-4 w-full max-w-md mt-2 md:mt-4">
-          <button @click="clockIn" :disabled="status !== 'BEFORE_WORK' || isLoading"
+          <button @click="clockIn" :disabled="status !== 'BEFORE_WORK' || isLoading || !isConnected"
             class="flex-1 py-3 md:py-4 rounded-xl font-bold text-base md:text-lg transition-all flex items-center justify-center gap-2"
             :class="status === 'BEFORE_WORK' && !isLoading ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-md' : 'bg-zinc-100 dark:bg-zinc-700/50 text-zinc-400 dark:text-zinc-500 cursor-not-allowed'">
             <Loader2 v-if="isLoading && status === 'BEFORE_WORK'" class="size-4 md:size-5 animate-spin" />
             {{ isLoading && status === 'BEFORE_WORK' ? '분석 중...' : '출근하기' }}
           </button>
 
-          <button @click="clockOut" :disabled="status !== 'WORKING' || isLoading"
+          <button @click="clockOut" :disabled="status !== 'WORKING' || isLoading || !isConnected"
             class="flex-1 py-3 md:py-4 rounded-xl font-bold text-base md:text-lg transition-all flex items-center justify-center gap-2"
             :class="status === 'WORKING' && !isLoading ? 'bg-zinc-800 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:bg-zinc-900 dark:hover:bg-white shadow-md' : 'bg-zinc-100 dark:bg-zinc-700/50 text-zinc-400 dark:text-zinc-500 cursor-not-allowed'">
             <Loader2 v-if="isLoading && status === 'WORKING'" class="size-4 md:size-5 animate-spin" />
@@ -130,6 +136,16 @@
     </div>
   </div>
 
+  <!-- 토스트 알림 -->
+  <Transition name="toast">
+    <div v-if="toast.show"
+      class="fixed bottom-[max(24px,env(safe-area-inset-bottom))] right-6 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-bold text-white flex items-center gap-2"
+      :class="toast.type === 'success' ? 'bg-emerald-600' : 'bg-red-600'">
+      <AlertTriangle class="size-4" />
+      {{ toast.message }}
+    </div>
+  </Transition>
+
   <!-- 퇴근 기록 모달창 -->
   <Teleport to="body">
     <div v-if="showCheckoutModal" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-zinc-900/40 dark:bg-zinc-900/80 backdrop-blur-sm animate-fade-in-up transition-colors duration-300">
@@ -150,7 +166,7 @@
           <div class="relative">
             <Edit3 class="absolute left-3.5 md:left-4 top-3.5 md:top-4 size-4 md:size-5 text-zinc-400 dark:text-zinc-500 transition-colors" />
             <textarea v-model="checkoutMemo" rows="3" placeholder="예: 결제 모듈 QA 테스트 시나리오 작성 완료"
-              class="w-full pl-10 md:pl-12 pr-3 md:pr-4 py-3 md:py-4 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 rounded-xl text-xs md:text-sm focus:bg-white dark:focus:bg-zinc-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900/50 outline-none transition-all resize-none custom-scrollbar"></textarea>
+              class="w-full pl-10 md:pl-12 pr-3 md:pr-4 py-3 md:py-4 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 rounded-xl text-[16px] md:text-sm focus:bg-white dark:focus:bg-zinc-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900/50 outline-none transition-all resize-none custom-scrollbar"></textarea>
           </div>
         </div>
 
@@ -174,15 +190,24 @@
 import { ref, computed, onMounted, onUnmounted } from "vue";
 import {
   Wifi,
+  WifiOff,
   User,
   Sparkles,
   Loader2,
   Briefcase,
-  Edit3
+  Edit3,
+  AlertTriangle
 } from "lucide-vue-next";
 import { useAuthStore } from "@/stores/auth";
+import http from '@/api/axios';
 
 const authStore = useAuthStore();
+
+const toast = ref({ show: false, message: '', type: 'error' });
+const showToast = (message, type = 'error') => {
+  toast.value = { show: true, message, type };
+  setTimeout(() => { toast.value.show = false; }, 3500);
+};
 
 const currentTime = ref("");
 const currentDate = ref("");
@@ -197,12 +222,54 @@ let workTimerInterval = null;
 const checkInAiMessage = ref("");
 const checkOutAiMessage = ref("");
 const isLoading = ref(false);
+let aiPollInterval = null;
+
+const pollAiMessage = (type) => {
+  if (aiPollInterval) clearInterval(aiPollInterval);
+  let tries = 0;
+  aiPollInterval = setInterval(async () => {
+    tries++;
+    try {
+      const res = await http.get(`/api/attendance/today/${userId.value}`);
+      const record = res.data.record;
+      if (type === 'in' && record?.check_in_message) {
+        checkInAiMessage.value = record.check_in_message;
+        clearInterval(aiPollInterval);
+      } else if (type === 'out' && record?.check_out_message) {
+        checkOutAiMessage.value = record.check_out_message;
+        clearInterval(aiPollInterval);
+      }
+    } catch { /* ignore */ }
+    if (tries >= 15) clearInterval(aiPollInterval); // 최대 45초
+  }, 3000);
+};
 
 const showCheckoutModal = ref(false);
 const checkoutMemo = ref("");
 
+// 네트워크 연결 상태
+const isConnected = ref(true);
+const isCheckingNetwork = ref(false);
+let networkInterval = null;
+
+const checkNetworkStatus = async () => {
+  if (!navigator.onLine) {
+    isConnected.value = false;
+    return;
+  }
+  isCheckingNetwork.value = true;
+  try {
+    await http.get('/api/health', { timeout: 5000 });
+    isConnected.value = true;
+  } catch {
+    isConnected.value = false;
+  } finally {
+    isCheckingNetwork.value = false;
+  }
+};
+
 // 데이터베이스용 사용자 ID (에러 방어 로직 추가)
-const userId = computed(() => authStore.user_id || localStorage.getItem("user_id"));
+const userId = computed(() => authStore.userId || localStorage.getItem("user_id"));
 const attendanceId = ref(null);
 
 const statusText = computed(() => {
@@ -244,43 +311,26 @@ const updateTime = () => {
 const fetchTodayStatus = async () => {
   if (!userId.value) return;
   try {
-    const res = await fetch(
-      `/api/attendance/today/${userId.value}`
-    );
-    const data = await res.json();
+    const res = await http.get(`/api/attendance/today/${userId.value}`);
+    const data = res.data; // Axios는 데이터가 이미 파싱되어 있습니다.
 
     if (data.record) {
       status.value = data.status;
       attendanceId.value = data.record.id;
 
       const ciDate = new Date(data.record.check_in_time);
-      checkInTime.value = ciDate.toLocaleTimeString("en-US", {
-        hour12: false,
-        hour: "2-digit",
-        minute: "2-digit"
-      });
+      checkInTime.value = ciDate.toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit" });
 
-      if (data.record.check_in_message)
-        checkInAiMessage.value = data.record.check_in_message;
+      if (data.record.check_in_message) checkInAiMessage.value = data.record.check_in_message;
 
       if (data.status === "WORKING") {
         workSeconds.value = Math.floor((new Date() - ciDate) / 1000);
-        const checkInDate = new Date(data.record.check_in_time);
-
-        workTimerInterval = setInterval(() => {
-          // 1씩 더하는 대신, 매번 실제 시간 차이를 계산
-          workSeconds.value = Math.floor((new Date() - checkInDate) / 1000);
-        }, 1000);
+        startWorkTimer(ciDate);
       } else if (data.status === "DONE") {
         const coDate = new Date(data.record.check_out_time);
-        checkOutTime.value = coDate.toLocaleTimeString("en-US", {
-          hour12: false,
-          hour: "2-digit",
-          minute: "2-digit"
-        });
+        checkOutTime.value = coDate.toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit" });
         workSeconds.value = data.record.work_seconds;
-        if (data.record.check_out_message)
-          checkOutAiMessage.value = data.record.check_out_message;
+        if (data.record.check_out_message) checkOutAiMessage.value = data.record.check_out_message;
       }
     }
   } catch (error) {
@@ -288,43 +338,44 @@ const fetchTodayStatus = async () => {
   }
 };
 
+const getGpsCoords = () => new Promise((resolve, reject) => {
+  if (!navigator.geolocation) return reject(new Error('GPS_NOT_SUPPORTED'));
+  navigator.geolocation.getCurrentPosition(
+    (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
+    (err) => reject(err),
+    { timeout: 10000, maximumAge: 0, enableHighAccuracy: true }
+  );
+});
+
 const clockIn = async () => {
   try {
     isLoading.value = true;
-    const res = await fetch(`/api/attendance/check-in`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ user_id: userId.value })
-    });
-    if (!res.ok) throw new Error(await res.text());
+    let coords = {};
+    try {
+      coords = await getGpsCoords();
+    } catch {
+      showToast('위치 정보를 가져올 수 없습니다. 브라우저의 위치 접근 권한을 허용해주세요.');
+      return;
+    }
+    const res = await http.post(`/api/attendance/check-in`, { user_id: userId.value, ...coords });
+    const data = res.data;
 
-    const data = await res.json();
     const ciDate = new Date(data.record.check_in_time);
-
-    checkInTime.value = ciDate.toLocaleTimeString("en-US", {
-      hour12: false,
-      hour: "2-digit",
-      minute: "2-digit"
-    });
+    checkInTime.value = ciDate.toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit" });
     status.value = "WORKING";
     attendanceId.value = data.record.id;
     workSeconds.value = 0;
 
-    // 💡 AI 메시지가 있을 때만 슬랙 전송
     if (data.record.check_in_message) {
       checkInAiMessage.value = data.record.check_in_message;
-      await sendSlackNotification("IN", data.record.check_in_message);
+    } else {
+      pollAiMessage('in');
     }
 
-    const checkInDate = new Date(data.record.check_in_time);
-
-    workTimerInterval = setInterval(() => {
-      // 1씩 더하는 대신, 매번 실제 시간 차이를 계산
-      workSeconds.value = Math.floor((new Date() - checkInDate) / 1000);
-    }, 1000);
+    startWorkTimer(ciDate);
   } catch (error) {
-    alert("출근 처리 중 오류가 발생했습니다.");
-    console.error(error);
+    const errorMsg = error.response?.data?.detail || "출근 처리 중 오류가 발생했습니다.";
+    showToast(errorMsg);
   } finally {
     isLoading.value = false;
   }
@@ -340,64 +391,59 @@ const confirmClockOut = async () => {
 
   isLoading.value = true;
   try {
-    const res = await fetch(`/api/attendance/check-out`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        attendance_id: attendanceId.value,
-        daily_memo: checkoutMemo.value
-      })
+    let coords = {};
+    try {
+      coords = await getGpsCoords();
+    } catch {
+      showToast('위치 정보를 가져올 수 없습니다. 브라우저의 위치 접근 권한을 허용해주세요.');
+      return;
+    }
+    const res = await http.put(`/api/attendance/check-out`, {
+      attendance_id: attendanceId.value,
+      daily_memo: checkoutMemo.value,
+      ...coords
     });
 
-    if (!res.ok) throw new Error("퇴근 처리에 실패했습니다.");
+    const data = res.data;
+    showCheckoutModal.value = false;
 
-    const data = await res.json();
-    showCheckoutModal.value = false; // 모달 닫기
-
-    // 💡 핵심 해결책: 퇴근 성공 직후, 화면 데이터를 즉시 최신화합니다! (새로고침 효과)
     await fetchTodayStatus();
+    if (!checkOutAiMessage.value) pollAiMessage('out');
 
-    // 화면 타이머 정지
-    clearInterval(workTimerInterval);
-
-    // 슬랙 알림 전송 (백엔드에서 받은 메시지가 있을 경우)
-    if (data.record && data.record.check_out_message) {
-      await sendSlackNotification("OUT", data.record.check_out_message);
-    }
   } catch (error) {
-    console.error("퇴근 처리 중 오류:", error);
-    alert("퇴근 처리 중 문제가 발생했습니다.");
+    const errorMsg = error.response?.data?.detail || "퇴근 처리 중 문제가 발생했습니다.";
+    showToast(errorMsg);
   } finally {
     isLoading.value = false;
   }
 };
 
-const sendSlackNotification = async (type, ai_message) => {
-  try {
-    await fetch(`/api/notifications/slack`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        userName: authStore.userName,
-        status: type === "IN" ? "출근" : "퇴근",
-        // 💡 중요: 백엔드 SlackRequest 모델에서 정의한 이름과 똑같아야 합니다!
-        // 아까 ai_message로 고치셨다면 아래를 ai_message로 적어주세요.
-        ai_message: ai_message
-      })
-    });
-  } catch (error) {
-    console.error("슬랙 알림 전송 실패:", error);
-  }
+
+// 중복되는 타이머 로직을 함수로 뺐습니다.
+const startWorkTimer = (startTime) => {
+  if (workTimerInterval) clearInterval(workTimerInterval);
+  workTimerInterval = setInterval(() => {
+    workSeconds.value = Math.floor((new Date() - startTime) / 1000);
+  }, 1000);
 };
+
 onMounted(() => {
   fetchTodayStatus();
   updateTime();
   timerInterval = setInterval(updateTime, 1000);
+  checkNetworkStatus();
+  networkInterval = setInterval(checkNetworkStatus, 30000);
+  window.addEventListener('online', checkNetworkStatus);
+  window.addEventListener('offline', () => { isConnected.value = false; });
 });
 
 onUnmounted(() => {
   if (timerInterval) clearInterval(timerInterval);
   if (workTimerInterval) clearInterval(workTimerInterval);
+  if (networkInterval) clearInterval(networkInterval);
+  if (aiPollInterval) clearInterval(aiPollInterval);
+  window.removeEventListener('online', checkNetworkStatus);
+  window.removeEventListener('offline', () => { isConnected.value = false; });
 });
 </script>
 
@@ -431,4 +477,6 @@ onUnmounted(() => {
 .break-keep {
   word-break: keep-all;
 }
+.toast-enter-active, .toast-leave-active { transition: all 0.3s ease; }
+.toast-enter-from, .toast-leave-to { opacity: 0; transform: translateY(10px); }
 </style>

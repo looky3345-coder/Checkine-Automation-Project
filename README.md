@@ -1,136 +1,276 @@
-# Checkine Project
+# Checkine — AI 기반 출퇴근 관리 시스템
 
-Ai 프롬포트 기능을 도입해 근무자의 근무 패턴 분석 및, 주간 스크럼, 월간 리포트 작성 등 근태 관련에 대해서
-고민하고 연구하고 있는 프로젝트입니다. 현재 개발 진행중이며 추가적인 기능은 하나씩 도입 중입니다.
+> AI가 근무 패턴을 분석하고 Slack으로 리포트를 전송하는 B2B SaaS 근태 관리 서비스
 
-## 기술 스택 (Tech Stack)
-
-**Frontend**
-
-- Framework: Vue 3 (Composition API)
-- Styling: Tailwind CSS, Lucide-Vue-Next (Icons)
-- Libraries: marked (Markdown 렌더링), html2pdf.js (보고서 추출)
-- Firebase Authentication (구글 소셜 로그인)
-
-**Backend**
-
-- Framework: FastAPI (Python)
-- Database: MySQL, SQLAlchemy (ORM)
-- Authentication: Firebase Admin SDK, JWT 기반 Local Auth
-- Integrations: Slack SDK, OpenAI API (또는 연동된 LLM)
-
-## 주요 기능 (Features)
-
-1. **구글 소셜 로그인 연동 (Firebase)**
-   - Firebase Auth를 통해 구글 로그인
-   - 프론트엔드에서 발급받은 ID Token을 FastAPI 백엔드에서 검증
-2. **출퇴근 기록**
-   - 출퇴근 시 이전 근무 기록(DB 내역)을 바탕으로 AI 프롬포트가 분석하여 데일리 근무 인사이트를 제공합니다.
-   - 퇴근 기록 시에는 메모와 함꼐 그날 근무한 내용을 기입할 수 있습니다.(주간 근무 스크럼에 반영)
-3. **주간 스크럼 자동 생성**
-   - 일주일간의 출퇴근 기록와 메모를 취합하여 Markdown 형식으로 주간 스크럼 보고서를 자동 작성합니다.
-4. **월간 근무 분석 리포트**
-   - 근무 패턴 차트와 AI 종합 평가 리포트를 제공합니다.
-   - 사용자는 월간 리포트를 분석된 내용을 바탕으로 근무 종합 내용을 판단할 수 있습니다.
-   - PDF 파일로 추출하여 파일 형태로 저장하게 만들었습니다.
-5. **Slack 연동**
-   - 팀원들이 출퇴근 시, AI 인사이트와 함꼐 슬랙 채널로 실시간 전송하게 했습니다.
-   - 현재는 임시 슬랙 토큰으로 연동해 놓은 상태이고 좀더 확장할 예정입니다.
-
-## Architecture
-
-```text
-app/
-├── routers/ # Controller 계층: HTTP 요청/응답 처리 및 라우팅 전담
-├── services/ # Service 계층: AI 호출, 근무 시간 연산 등 핵심 비즈니스 로직 전담
-├── crud/ # Repository 계층: SQLAlchemy를 통한 데이터베이스(CRUD) 접근 전담
-├── schemas/ # DTO 계층: Pydantic을 활용한 도메인별 데이터 유효성 검증
-├── models.py # 데이터베이스 테이블 스키마 정의
-└── database.py # MySQL 세션 관리
-- 3계층으로 나눈 이유 : API Router, DB 접근, Application 로직을 분리하여 코드 가독성과 용이성 확보, 에러 추적 활용에 도움이 될 수 있게 분리 했습니다.
-- 보안 강화: 외부 API 토큰 및 Webhook URL 등 민감한 정보는 모두 .env를 통해 안전하게 관리됩니다.
-```
-## How To Run? (실행방법)
-
-1. Environments 설정
-
-```
-# Database
-DATABASE_URL="mysql+pymysql://user:password@localhost:3306/checkine"
-
-# Slack Integration
-SLACK_WEBHOOK_URL="[https://hooks.slack.com/services/](https://hooks.slack.com/services/)..."
-SLACK_USER_TOKEN="xoxp-..."
-
-# Firebase (firebase-key.json 파일 별도 필요)
-GOOGLE_APPLICATION_CREDENTIALS="firebase-key.json"
-```
-
-2. Firebase Admin SDK 키 설정
-
-Firebase 콘솔에서 발급받은 서비스 계정 키를 `firebase-key.json` 이름으로 backend 폴더 안에 넣습니다.
-
-3. FastAPI 실행
-
-```
-# 가상환경 생성 및 활성화
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-
-# 패키지 설치
-pip install -r requirements.txt
-
-# 서버 실행 (uvicorn)
-uvicorn app.main:app --reload
-```
-
--> 백엔드 서버가 http://localhost:8000 에서 실행됩니다.
-
-** Frontend **
-
-1. 새 터미널을 열고 frontend 폴더로 이동
-
-```
-cd frontend
-```
-
-2. 필수 라이브러리 설치 (최초 1회)
-
-```
-npm install
-```
-
-3. Firebase 환경설정
-
-`src/firebase.js` 파일 내의 `firebaseConfig` 객체에 본인의 Firebase 웹 키 값을 붙여넣습니다.
-
-4. 개발 서버 실행
-
-```
-npm run dev
-```
-
--> 프론트엔드 서버가 http://localhost:5173 에서 실행됩니다.
-
+**서비스 주소:** https://checkine.org
 
 ---
 
-소규모 토이 프로젝트 개념으로 연구하고 만들어보고 싶어서 시작하게 된 근태 프로젝트 입니다.
-저는 엣날에는 개발자가 되고 싶었지만 현재는 QA engineer로 일하여 자동화 스크립트 작업에 참여하기 시작해
-코드 분석도 하고 체크리스트 자동화 작업도 수행하고 있습니다.
+## 기술 스택
 
-요즘에는 Ai와 함께할 수 있는 영역이 넓어지다 보니 사람이 수동적으로 수행하던 일들도
-Ai가 쉽게 해결해주고 있는 세상입니다. 그렇다보니 문득 Ai가 우리 자리를 뺏어가면 어떡하지? 라는
-두려움을 가지고 계신 분도 있다고 생각합니다.
-
-저는 Ai와 공존하면서 기존의 시스템을 어떻게 더 발전시키냐에 따라 기존 기업의 시스템도 다양하게
-발전할 수 있다고 믿고 있습니다. Ai가 요즘은 코드도 알아서 다 개발자의 의도에 맞춰서 작성해주다보니
-그렇다면 Ai가 80%, 사람이 20% 정도로 손본다면 어떤 프로젝트가 나올지 궁금해지더군요. 그렇게 시작한 프로젝트가 Checkine Project 입니다.
-
-현재 프로젝트는 끝난 게 아니라 여러가지 기능을 고민해보고 추가하면서 덧붙여 나가는 작업을 수행하고 있는 과정에 있습니다. 물론 현재는 로컬 환경에서만 구동하지만 앞으로 서비스 도입도 시도해보고 싶네요(기회가 된다면요 :> )
-
-제 개인 첫 프로젝트인 만큼 앞으로 여러가지 작은 프로젝트를 만들어 나갈 예정입니다. 감사합니다.
-
-/ QA 자동화 엔지니어의 꿈을 꾸면서 개발이 취미인 한 IT 종사자 편동혁.
+| 분류 | 기술 |
+|------|------|
+| **Frontend** | Vue 3, Vite, Tailwind CSS, Pinia, Leaflet |
+| **Backend** | FastAPI, SQLAlchemy, PyMySQL |
+| **Database** | MySQL 8.0 |
+| **AI** | Groq (llama-3.1-8b-instant) |
+| **인프라** | AWS EC2, Docker Compose, Cloudflare Tunnel, GitLab CI |
+| **인증** | Google OAuth 2.0, Firebase, JWT |
+| **연동** | Slack Webhook / SDK, Kakao Local API |
 
 ---
+
+## 주요 기능
+
+- **출퇴근 관리** — GPS 반경 검증, 출근/퇴근 기록, 실시간 근무 시간 타이머
+- **AI 분석** — 출퇴근 패턴 분석, 월간 리포트 자동 생성, 주간 스크럼 리포트
+- **Slack 연동** — 출퇴근 시 채널 알림, Deep Work(방해금지) 상태 수집
+- **멀티테넌트** — 사업장(branch)별 데이터 격리 (Python ContextVar 기반)
+- **관리자 기능** — 직원 관리, 사업장 위치 설정, 초대 코드 발급
+- **캘린더/통계** — 월별 근태 현황, 통계 대시보드
+
+---
+
+## 아키텍처
+
+```
+[Mobile/Web Browser]
+        │
+        ▼
+[Cloudflare Tunnel] → checkine.org
+        │
+        ├─ Frontend (Vue3, nginx, :5173)
+        │
+        └─ Backend (FastAPI, uvicorn, :8000)
+                │
+                ├─ TenantMiddleware (JWT → branch_id ContextVar 주입)
+                ├─ Multi-tenant ORM Filter (SQLAlchemy event)
+                └─ MySQL 8.0 (:3306)
+```
+
+---
+
+## 로컬 실행
+
+```bash
+# 환경변수 설정 (.env)
+DB_PASSWORD=...
+KAKAO_API_KEY=...
+SLACK_WEBHOOK_URL=...
+SLACK_USER_TOKEN=...
+GROQ_API_KEY=...
+SECRET_KEY=...
+
+# 실행
+docker compose up -d
+```
+
+---
+
+## 개발 히스토리
+
+### Phase 1 — 프로젝트 초기 구성
+- 프로젝트 디렉토리 구조 설계, FastAPI + Vue3 초기 뼈대
+- Google OAuth 2.0 로그인 연동 (Firebase)
+- 메인 페이지 UI 구성, 로고 적용
+
+### Phase 2 — 핵심 기능 구현
+- MySQL 기반 출퇴근 시스템 구현 (출근/퇴근 버튼, 상태 관리)
+- AI 분석 도입 — Gemini 기반 출퇴근 패턴 분석 메시지
+- 통계 대시보드, 캘린더 메뉴 구현
+- Slack Webhook 연동 — 출퇴근 시 채널 알림
+- Slack SDK 연동 — Deep Work(방해금지) 상태 수집 및 AI 분석 반영
+- 월간 리포트 PDF 저장 기능
+- 다크모드 전체 적용
+
+### Phase 3 — 인프라 및 보안
+- AWS EC2 배포, Docker Compose 구성
+- Cloudflare Tunnel 적용 (HTTPS, 도메인 연결)
+- JWT 인증 도입 — 모든 API 요청 토큰 기반 인가
+- B2B 멀티테넌트 구조 설계 — 사업장(branch)별 데이터 격리
+  - Python `ContextVar`로 `branch_id` 전파
+  - SQLAlchemy ORM 이벤트로 자동 필터 주입
+- 하드코딩된 API 키 → 환경변수 분리
+- 프로필 이미지 Docker 볼륨 영구 마운트
+
+### Phase 4 — AI 엔진 고도화 및 UX 개선
+- AI 엔진 Gemini → **Groq (llama-3.3-70b)** 전환 (속도/비용 개선)
+- Groq 재시도 로직 전체 적용
+- GPS 기반 출퇴근 반경 검증 기능 추가 (Haversine 공식)
+  - 멀티테넌트 ContextVar 임포트 경로 이슈 디버깅 및 수정
+    (`app.core.tenant` vs `core.tenant` 모듈 이중화 문제 해결)
+- 사업장 위치 설정 UI — Leaflet + OpenStreetMap 지도 기반
+- 주소 검색 — Nominatim → **Kakao Local API** 교체 (한국 도로명 번길 지원)
+- 직원 부서/직급/권한 편집 기능
+- 모바일 반응형 전면 개선
+- 페이지 제목 영문 → 한글 통일
+
+### Phase 5 — 안정화 및 버그 수정
+- MySQL stale connection 간헐적 500 오류 수정 (`pool_pre_ping`, `pool_recycle`)
+- 한글 인코딩 깨짐 수정 (`charset=utf8mb4` 명시)
+- 출퇴근 메시지 컬럼 `VARCHAR(255)` → `TEXT` 변경 (AI 장문 메시지 대응)
+- 주소 검색 드롭다운 z-index 수정 (Leaflet 지도 위로 노출)
+- `alert()` → 토스트 알림 컴포넌트 통일
+- Vite 프로덕션 빌드 전환 (nginx 서빙)
+
+### Phase 6 — 보안 강화 및 성능 최적화
+- `/api/admin/users/today` 인증 누락 패치 (`require_admin` 추가)
+- 미퇴근 상태 자동 처리 — 출근 시 전날 미완료 기록 23:59:59 자동 종료
+- `attendances` 테이블 중복 출근 방지 UNIQUE 제약 추가 `(user_id, branch_id, date)`
+- 프로필 이미지 업로드 보안 강화
+  - 허용 확장자 화이트리스트 (jpg/jpeg/png/gif/webp)
+  - 매직 바이트 기반 실제 파일 타입 검증 (확장자 위조 방지)
+  - 파일 크기 5MB 제한
+- N+1 쿼리 제거 — 직원별 반복 쿼리 → 단일 쿼리 + map 처리
+- AI 분석 백그라운드 처리 — 출퇴근 버튼 즉시 응답, AI/Slack은 비동기 처리
+
+### Phase 7 — 인증 보안 강화
+- JWT Refresh Token 도입
+  - Access Token 만료: 24시간 → **1시간** 단축
+  - Refresh Token: 7일 만료, 재발급 시 rotation (새 refresh token 함께 발급)
+  - `token type` 필드로 access/refresh 혼용 공격 차단 (미들웨어 레벨)
+  - `/api/auth/refresh` 엔드포인트 추가
+  - Frontend axios 인터셉터 — 401 수신 시 자동 토큰 갱신 후 원래 요청 재시도
+  - 동시 다발 401 시 pending queue로 중복 갱신 방지
+
+### Phase 8 — UX 개선 및 AI 메시지 품질 개선
+- AI 출퇴근 메시지 자동 표시
+  - BackgroundTask로 생성되는 AI 메시지를 polling으로 수신 (3초 간격, 최대 45초)
+  - 출근/퇴근 직후 메시지 생성 완료 시 자동으로 화면에 표시
+- 캘린더 UX 개선
+  - 월 이동 시 `selectedDate` 범위 초과 버그 수정 (현재 월 → 오늘, 다른 월 → 1일)
+  - 주말 색상 구분 — 일요일 빨간색, 토요일 파란색 (헤더 + 날짜 셀)
+  - 업무 중(`WORKING`) 상태 "업무 중" 배지 추가 (녹색 pulse 애니메이션)
+  - 퇴근 완료(`DONE`) 기록에 총 근무 시간 카드 표시
+- Analytics 버그 수정
+  - `downloadPDF` 함수 미정의 오류 수정
+  - `alert()` 3개 → 토스트 알림 교체
+  - 통계 데이터 로드 실패 시 toast 알림 추가
+- AI 메시지 품질 개선
+  - AI 모델 `llama-3.3-70b-versatile` → `llama-3.1-8b-instant` 교체 (지시 이탈 최소화)
+  - System role 한국어 전용 지시 추가 (러시아어·한자 혼용 방지)
+  - Few-shot 예시 기반 프롬프트로 전환 (따옴표·1인칭 표현 금지)
+  - 출근 시각 이상값(120분 초과) 클램핑 처리
+  - `max_tokens` 제한으로 메시지 길이 강제 제어
+
+### Phase 9 — 지각/조퇴 자동 감지 및 통계
+
+- 사업장별 근무 시간 설정 (`work_start_time` / `work_end_time`, 기본 09:00~18:00)
+- 출근 시 기준 시간 초과 → `is_late` 자동 감지
+- 퇴근 시 기준 시간 이전 → `is_early_leave` 자동 감지
+- 관리자 페이지에서 근무 시간 설정 UI 추가 (`PATCH /api/admin/branch/schedule`)
+- 캘린더: 날짜 셀에 지각(빨간 점) / 조퇴(주황 점) 표시, 상세 패널에 지각/조퇴 배지 추가
+- 통계 페이지: 이달 지각/조퇴 횟수 카드 추가
+
+---
+
+### Phase 10 — 관리자 출퇴근 기록 수정/보정
+
+- `PATCH /api/admin/attendance/{id}` 엔드포인트 추가
+- 관리자가 직원의 출근/퇴근 시간 직접 수정 가능
+- 수정 시 `work_seconds` 자동 재계산, 상태(WORKING/DONE) 자동 갱신
+- 지각/조퇴 플래그 수동 토글 지원
+- 직원 관리 페이지에 수정 버튼 및 모달 UI 추가
+
+---
+
+### Phase 11 — GitLab CI 파이프라인 및 Notion 자동 동기화
+
+- GitLab CI/CD 파이프라인 구성 (`.gitlab-ci.yml`)
+  - `frontend-build` — Node 20 환경에서 `npm ci && npm run build` 빌드 검증
+  - `docker-validate` — `docker compose config`로 Compose 설정 유효성 검사
+  - `notion-sync` — 빌드 성공 후 README.md를 Notion 페이지에 자동 동기화
+- Notion 동기화 스크립트 (`.gitlab/scripts/notion_sync.py`)
+  - Markdown → Notion 블록 변환 (헤딩, 목록, 코드 블록, 체크리스트, 구분선)
+  - 기존 페이지 내용 전체 삭제 후 재업로드 (100개 블록 단위 청크)
+  - `NOTION_TOKEN`, `NOTION_PAGE_ID` GitLab CI/CD Variables로 관리
+
+---
+
+### Phase 12 — 모바일 웹 UX 개선
+
+- 사이드바 초기값 수정 — 모바일(`< 768px`)에서 기본값 closed로 변경 (기존: 오버레이 열린 채 시작)
+- iOS 자동 줌 방지 — 퇴근 메모 textarea `font-size` 16px 고정 (16px 미만 시 iOS 자동 줌 발생)
+- Toast 알림 safe-area 대응 — `env(safe-area-inset-bottom)` 적용으로 홈 인디케이터 / 내비바 가림 방지
+- 직원 관리 테이블 스크롤 힌트 — 모바일에서 "← 좌우로 스크롤하세요" 안내 문구 추가
+
+---
+
+### Phase 13 — 로그인 페이지 보완 및 비밀번호 찾기 기능
+
+- 로그인 input 전체 `font-size: 16px` 고정 (iOS 자동 줌 방지)
+- Google 로그인 세션 `browserSessionPersistence` → `browserLocalPersistence` 교체 (탭 닫아도 로그인 유지)
+- 이메일 회원가입 후 자동 로그인 처리 (환영 모달 닫으면 바로 서비스 진입)
+- 에러 메시지 수동 닫기(X) 버튼 추가
+- 비밀번호 찾기 기능 구현 (Gmail SMTP + 30분 만료 토큰)
+  - `POST /api/auth/forgot-password` — 이메일로 재설정 링크 발송
+  - `POST /api/auth/reset-password` — 토큰 검증 + 비밀번호 변경
+  - `/reset-password` 전용 페이지 추가
+
+---
+
+### Phase 14 — 휴가·반차 신청 및 승인 시스템
+
+- 휴가 신청·승인 전체 흐름 구현 (직원 신청 → 관리자 승인/반려)
+- 휴가 유형: 연차 / 오전반차 / 오후반차 / 병가
+- 반차 신청 시 종료일 입력 자동 숨김 (날짜 혼동 방지)
+- 과거 날짜 신청 불가 (`min=오늘` 입력 제한)
+- 인라인 취소 확인 UI 적용 (브라우저 `confirm()` 제거)
+- 날짜 한국어 포맷 표시 (`2026년 7월 11일`)
+- 관리자 탭: 전체 신청 목록 테이블 + 승인/반려 모달 + 코멘트
+- 캘린더 페이지에 승인된 휴가 녹색 점 표시
+- Backend: `LeaveRequest` 모델, 중복 신청 방지 로직 (`leave_service.py`)
+- API: `POST /api/leave/request`, `GET /api/leave/my`, `GET /api/leave/my/approved`, `DELETE /api/leave/{id}`, `PATCH /api/leave/admin/{id}/approve|reject`
+
+---
+
+### Phase 15 — 연차 잔여 관리 및 근태 엑셀 내보내기
+
+- **연차 잔여 관리**
+  - `LeaveBalance` 모델 추가 — 직원별 연도별 연차 총량 관리
+  - 근로기준법 제60조 기준 연차 자동 계산 (1년 미만: 월 1일 / 1년↑: 15일 / 3년↑: 2년마다 1일 추가, 최대 25일)
+  - 토·일 제외 영업일 계산 — 금~월 신청 시 실제 차감일 2일로 처리
+  - 반차 0.5일 차감, 병가 차감 없음
+  - 신청 시 잔여 연차 부족 검증 + 승인 시 재검증
+  - 신청 모달에 차감 예정 일수 및 잔여 → 신청 후 잔여 미리보기 표시
+  - 관리자 연차 관리 탭 — 직원별 총/사용/잔여 조회 및 수동 수정
+  - `User.hire_date`(입사일) 추가 — 사업장 관리 직원 편집 모달에서 설정
+  - API: `GET /api/leave/my/balance`, `GET /api/leave/calc-days`, `GET /api/leave/admin/balances`, `PATCH /api/leave/admin/balance/{user_id}`
+
+- **근태 데이터 엑셀 내보내기**
+  - 관리자 전용 — 연·월 선택 후 `.xlsx` 다운로드
+  - 항목: 이름 / 부서 / 직위 / 날짜 / 출근·퇴근 시간 / 근무시간 / 지각 / 조퇴 / 상태 / 메모
+  - 헤더 스타일링, 교번 행 색상, 자동 필터, 1행 틀 고정 적용
+  - API: `GET /api/admin/export/attendance?year=&month=`
+
+### Phase 16 — pytest API 테스트
+
+- **테스트 인프라 구성**
+  - `pytest.ini`: `pythonpath = . app` 으로 Docker PYTHONPATH 환경 미러링
+  - `conftest.py`: SQLite StaticPool 인메모리 DB, Firebase mock, `get_db` 오버라이드, JWT 픽스처
+  - `tests/__init__.py` 미사용 — `/app/__init__.py` 존재 시 pytest가 패키지 루트를 `/`로 올라가는 버그 방지
+- **단위 테스트** (`test_leave_unit.py`) — HTTP/DB 없이 순수 함수 검증
+  - `calc_business_days`: 주말, 공휴일(광복절·추석·신정), 월 경계 케이스 9개
+  - `calc_entitlement`: 1개월 미만·6개월·11개월 상한·1년·2년·3년·5년·25년·30년 10개
+- **인증 API 테스트** (`test_auth.py`) 10개
+  - 로컬 로그인 성공/비밀번호 오류/미가입 이메일/관리자 role 반환
+  - 토큰 갱신 성공/access token으로 refresh 시도 거부/잘못된 토큰 거부
+  - 미들웨어 인증 — 무토큰 401 / 잘못된 토큰 401 / 유효 토큰 통과
+- **휴가 API 통합 테스트** (`test_leave_api.py`) 19개
+  - 영업일 계산 미리보기 (평일·반차·주말)
+  - 잔여 연차 조회 (총/사용/잔여 일치 검증)
+  - 연차·반차·병가 신청 성공, 주말 신청 400, 종료일 역순 400
+  - 내 신청 목록 / 승인된 목록 조회
+  - 관리자 전체 조회 / 직원 권한으로 403 / 승인·반려 처리 / 이중 처리 방지
+  - 연차 수동 조정, 잔여 일괄 조회, 신청 취소 / 미존재 건 404
+- **실행 방법**: `docker compose exec backend python -m pytest tests/ -v`
+- **최종 결과**: 49/49 PASSED
+
+---
+
+## 향후 계획
+
+| 순서 | 항목 | 내용 |
+|------|------|------|
+| 1 | **DB 마이그레이션 관리** | Alembic 도입 — 컬럼 추가 시 수동 ALTER 불필요 |
+| 2 | **PWA 적용** | 오프라인 지원, 홈 화면 추가, 푸시 알림 |

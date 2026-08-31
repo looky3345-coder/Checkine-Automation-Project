@@ -2,7 +2,7 @@
   <!-- 💡 수정 1: 모바일에서는 각 섹션 사이의 간격을 살짝 줄임 (space-y-6) -->
   <div class="max-w-5xl mx-auto space-y-6 md:space-y-8 animate-fade-in-up">
     <div>
-      <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100 transition-colors tracking-tight">Analytics</h1>
+      <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100 transition-colors tracking-tight">근태 통계</h1>
       <p class="text-xs md:text-sm text-zinc-500 dark:text-zinc-400 mt-1 transition-colors">나의 근무 패턴과 성실도를 데이터로 확인하세요.</p>
     </div>
 
@@ -64,7 +64,13 @@
             AI 종합 리포트
           </h3>
 
-          <div v-if="!stats?.ai_report" class="flex-1 flex flex-col items-center justify-center space-y-4 z-10">
+          <div v-if="stats && !stats.has_data" class="flex-1 flex flex-col items-center justify-center space-y-2 z-10 text-center px-4">
+            <Sparkles class="size-8 md:size-10 text-indigo-300 dark:text-indigo-700" />
+            <p class="text-xs md:text-sm font-bold text-indigo-400 dark:text-indigo-500 transition-colors">이번 달 근태 기록이 없습니다.</p>
+            <p class="text-[10px] md:text-xs text-indigo-300 dark:text-indigo-600">출퇴근 기록이 쌓이면 AI 리포트가 생성됩니다.</p>
+          </div>
+
+          <div v-else-if="!stats?.ai_report" class="flex-1 flex flex-col items-center justify-center space-y-4 z-10">
             <div class="size-8 md:size-10 border-4 border-indigo-100 dark:border-indigo-800/50 border-t-indigo-600 dark:border-t-indigo-400 rounded-full animate-spin transition-colors"></div>
             <p class="text-xs md:text-sm font-bold text-indigo-400 dark:text-indigo-500 transition-colors">분석 중...</p>
           </div>
@@ -164,6 +170,15 @@
     </div>
   </div>
 
+  <!-- 토스트 알림 -->
+  <Transition name="toast">
+    <div v-if="toast.show"
+      class="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-bold text-white flex items-center gap-2 bg-red-600">
+      <AlertTriangle class="size-4" />
+      {{ toast.message }}
+    </div>
+  </Transition>
+
   <!-- 출력용 숨김 DIV (PC에서 PDF 저장용이므로 변경 없이 유지) -->
   <div id="print-only-report" style="padding: 40px; font-family: 'Malgun Gothic', sans-serif; background: white; display: none;">
     <h1 style="text-align: center; font-size: 28px; border-bottom: 2px solid #000; padding-bottom: 20px; margin-bottom: 20px;">AI 근무 분석 리포트</h1>
@@ -172,7 +187,7 @@
       <span>출력일: {{ new Date().toLocaleDateString() }}</span>
     </div>
 
-    <div style="margin-top: 30px; padding: 20px; background: #f9f9f9; border: 1px solid #eee;" v-if="stats">
+    <div style="margin-top: 30px; padding: 20px; background: #f9f9f9; border: 1px solid #eee;" v-if="stats?.has_data">
       <p style="margin: 5px 0">● 이번 달 출석: {{ stats.summary.total_days }}일</p>
       <p style="margin: 5px 0">● 평균 출근 시간: {{ stats.summary.avg_check_in }}</p>
       <p style="margin: 5px 0">● 총 근무 시간: {{ stats.summary.total_work_hours }}시간</p>
@@ -187,71 +202,91 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed, nextTick } from "vue";
-// 💡 아이콘 import 추가 (FileText, Bot, Loader2)
+import { ref, onMounted, computed } from "vue";
 import {
-  Sparkles,
-  Calendar,
-  Clock,
-  Zap,
-  BarChart3,
-  Download,
-  FileText,
-  Bot,
-  Loader2
+  Sparkles, Calendar, Clock, Zap, BarChart3,
+  Download, FileText, Bot, Loader2, AlertTriangle
 } from "lucide-vue-next";
 import { marked } from "marked";
 import html2pdf from "html2pdf.js";
+import http from '@/api/axios';
+import { useAuthStore } from "@/stores/auth"; // ✅ Store 연동 추가
+
+const authStore = useAuthStore();
 
 const stats = ref(null);
-const userId = localStorage.getItem("user_id") || "사용자";
-// 💡 오류 방지: 데이터를 할당하기 위해 ref로 래핑
-const userName = ref(localStorage.getItem("user_name") || "");
+
+// ✅ 수정: Store에서 우선순위로 가져오도록 일관성 유지
+const userId = computed(() => authStore.userId || localStorage.getItem("user_id"));
+const userName = ref(authStore.userName || localStorage.getItem("user_name") || "사용자");
+
 const isPreviewOpen = ref(false);
 const pdfUrl = ref("");
 const isGenerating = ref(false);
 
-// 💡 주간 스크럼 생성을 위한 새로운 상태 변수
 const isGeneratingScrum = ref(false);
 const weeklyScrumContent = ref("");
+
+const toast = ref({ show: false, message: '' });
+const showToast = (message) => {
+  toast.value = { show: true, message };
+  setTimeout(() => { toast.value.show = false; }, 3500);
+};
 
 const formattedWeeklyScrum = computed(() => {
   if (!weeklyScrumContent.value) return "";
   return marked.parse(weeklyScrumContent.value, { breaks: true, gfm: true });
 });
 
-// 💡 주간 스크럼 API 호출 로직
+// 1️⃣ 주간 스크럼 API 호출 (GET)
 const fetchWeeklyScrum = async () => {
-  if (!userId) return;
+  if (!userId.value) return;
   isGeneratingScrum.value = true;
   try {
-    const res = await fetch(
-      `/api/attendance/weekly-report/${userId}`
-    );
-    const data = await res.json();
+    const res = await http.get(`/api/attendance/weekly-report/${userId.value}`);
+    const data = res.data;
 
-    if (res.ok && data.has_data) {
+    // ✅ 수정: Axios에는 .ok가 없습니다. 성공 시 바로 이어서 실행됩니다.
+    if (data.has_data) {
       weeklyScrumContent.value = data.report_content;
     } else {
-      alert(data.message || "주간 기록을 불러올 수 없습니다.");
+      showToast(data.message || "주간 기록을 불러올 수 없습니다.");
     }
   } catch (error) {
     console.error("주간 스크럼 생성 중 오류:", error);
-    alert("보고서 생성 중 문제가 발생했습니다. 잠시 후 다시 시도해주세요.");
+    const errorMsg = error.response?.data?.detail || "보고서 생성 중 문제가 발생했습니다.";
+    showToast(errorMsg);
   } finally {
     isGeneratingScrum.value = false;
   }
 };
 
+const summaryItems = computed(() => {
+  if (!stats.value?.has_data || !stats.value.summary) return [];
+  const s = stats.value.summary;
+  return [
+    { label: "출석일", value: `${s.total_days}일`, icon: Calendar, color: "text-violet-500" },
+    { label: "평균 출근", value: s.avg_check_in, icon: Clock, color: "text-blue-500" },
+    { label: "총 근무", value: `${s.total_work_hours}h`, icon: Zap, color: "text-amber-500" },
+    { label: "평균 근무", value: `${s.avg_work_hours}h`, icon: BarChart3, color: "text-green-500" },
+    { label: "지각", value: `${s.late_count ?? 0}회`, icon: AlertTriangle, color: "text-red-500" },
+    { label: "조퇴", value: `${s.early_leave_count ?? 0}회`, icon: AlertTriangle, color: "text-amber-500" },
+  ];
+});
+
+const formattedAiReport = computed(() => {
+  if (!stats.value?.ai_report) return "";
+  return marked.parse(stats.value.ai_report, { breaks: true, gfm: true });
+});
+
 const openPreview = async () => {
   isGenerating.value = true;
-
   const element = document.getElementById("print-only-report");
   element.style.display = "block";
 
   const options = {
     margin: [15, 15],
-    filename: `AI_Report_${userId}.pdf`,
+    filename: `AI_Report_${userId.value}.pdf`, // .value 추가
     image: { type: "jpeg", quality: 0.98 },
     html2canvas: { scale: 2, useCORS: true },
     jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
@@ -259,106 +294,46 @@ const openPreview = async () => {
   };
 
   try {
-    const blobUrl = await html2pdf()
-      .set(options)
-      .from(element)
-      .outputPdf("bloburl");
+    const blobUrl = await html2pdf().set(options).from(element).outputPdf("bloburl");
     pdfUrl.value = blobUrl;
     isPreviewOpen.value = true;
   } catch (error) {
     console.error("PDF 미리보기 생성 중 오류:", error);
-    alert("미리보기를 생성하지 못했습니다.");
+    showToast("미리보기를 생성하지 못했습니다.");
   } finally {
     element.style.display = "none";
     isGenerating.value = false;
   }
 };
 
-const summaryItems = computed(() => [
-  {
-    label: "이번 달 출석",
-    value: `${stats.value?.summary.total_days || 0}일`,
-    icon: Calendar,
-    color: "text-blue-500"
-  },
-  {
-    label: "평균 출근 시간",
-    value: stats.value?.summary.avg_check_in || "--:--",
-    icon: Clock,
-    color: "text-emerald-500"
-  },
-  {
-    label: "총 근무 시간",
-    value: `${stats.value?.summary.total_work_hours || 0}시간`,
-    icon: Zap,
-    color: "text-amber-500"
-  },
-  {
-    label: "일평균 근무",
-    value: `${stats.value?.summary.avg_work_hours || 0}시간`,
-    icon: BarChart3,
-    color: "text-violet-500"
-  }
-]);
-
-const formattedAiReport = computed(() => {
-  const rawReport = stats.value?.ai_report;
-  if (!rawReport) return "";
-  return marked.parse(rawReport, { breaks: true, gfm: true });
-});
-
-const printPDF = async () => {
-  const element = document.getElementById("print-only-report");
-  element.style.display = "block";
-
-  const options = {
-    margin: 15,
-    filename: `AI_Report_${userName.value}.pdf`,
-    image: { type: "jpg", quality: 0.98 },
-    html2canvas: { scale: 2, useCORS: true, logging: false },
-    jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
-  };
-
-  try {
-    await html2pdf()
-      .set(options)
-      .from(element)
-      .save();
-  } catch (error) {
-    console.error("PDF 생성 실패:", error);
-  } finally {
-    element.style.display = "none";
-  }
-};
-
 const downloadPDF = () => {
   if (!pdfUrl.value) return;
-
-  const link = document.createElement("a");
-  link.href = pdfUrl.value;
-  link.download = `AI_Report_${userName.value}.pdf`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
+  const a = document.createElement('a');
+  a.href = pdfUrl.value;
+  a.download = `AI_Report_${userName.value}_${new Date().toISOString().slice(0, 10)}.pdf`;
+  a.click();
 };
 
+// 2️⃣ 초기 데이터 로드 (onMounted)
 onMounted(async () => {
-  if (!userId) return;
+  if (!userId.value) return;
   try {
-    const res = await fetch(
-      `/api/attendance/stats/${userId}`
-    );
-    // 💡 잠재적 오류 수정: response 데이터를 변수에 먼저 담고 프로퍼티 접근
-    const data = await res.json();
+    const res = await http.get(`/api/attendance/stats/${userId.value}`);
+    const data = res.data;
+    
     stats.value = data;
     if (data.user_name) userName.value = data.user_name;
   } catch (error) {
     console.error("통계 데이터 로드 실패:", error);
+    showToast("통계 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
   }
 });
 </script>
 
 <style scoped>
+.toast-enter-active, .toast-leave-active { transition: all 0.3s ease; }
+.toast-enter-from, .toast-leave-to { opacity: 0; transform: translateY(10px); }
+
 .custom-scrollbar::-webkit-scrollbar {
   width: 4px;
 }

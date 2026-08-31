@@ -85,6 +85,22 @@
 
         <CalendarView v-else-if="activeItem === '캘린더'" />
 
+        <div v-else-if="activeItem === '휴가 관리'" class="h-full">
+          <LeaveView v-if="authStore.isLoggedIn" />
+          <div v-else class="flex flex-col items-center justify-center h-full text-zinc-500 gap-4 md:gap-5 min-h-[60vh] animate-fade-in-up p-4">
+            <div class="bg-zinc-50 p-4 md:p-5 rounded-full border border-zinc-100 shadow-sm">
+              <Palmtree class="size-10 md:size-12 text-zinc-400" />
+            </div>
+            <div class="text-center space-y-1">
+              <h3 class="text-lg md:text-xl font-bold text-zinc-800">로그인이 필요합니다</h3>
+              <p class="text-sm md:text-[0.95rem] text-zinc-500">휴가 관리 기능을 사용하시려면 먼저 로그인해주세요.</p>
+            </div>
+            <button @click="activeItem = 'Login'" class="mt-2 mx-auto px-6 py-2.5 md:px-8 md:py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-sm flex items-center justify-center text-sm md:text-base">
+              로그인하러 가기
+            </button>
+          </div>
+        </div>
+
         <div v-else-if="activeItem === '근태 통계'" class="h-full">
           <AnalyticsView v-if="authStore.isLoggedIn" />
           <div v-else
@@ -176,6 +192,39 @@
           </div>
         </div>
 
+        <!-- 사업장 관리 (ADMIN 전용) -->
+        <div v-else-if="activeItem === '사업장 관리'" class="h-full">
+          <div v-if="!authStore.isLoggedIn"
+            class="flex flex-col items-center justify-center h-full text-zinc-500 gap-4 md:gap-5 min-h-[60vh] animate-fade-in-up p-4">
+            <div class="bg-zinc-50 p-4 md:p-5 rounded-full border border-zinc-100 shadow-sm">
+              <Building2 class="size-10 md:size-12 text-zinc-400" />
+            </div>
+            <div class="text-center space-y-1">
+              <h3 class="text-lg md:text-xl font-bold text-zinc-800">로그인이 필요합니다</h3>
+              <p class="text-sm md:text-[0.95rem] text-zinc-500">사업장 관리 메뉴를 사용하시려면 먼저 로그인해주세요.</p>
+            </div>
+            <button @click="activeItem = 'Login'"
+              class="mt-2 mx-auto px-6 py-2.5 md:px-8 md:py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all shadow-sm text-sm md:text-base">
+              로그인하러 가기
+            </button>
+          </div>
+          <div v-else-if="!authStore.isAdmin"
+            class="flex flex-col items-center justify-center h-full text-zinc-500 gap-4 md:gap-5 min-h-[60vh] animate-fade-in-up p-4">
+            <div class="bg-red-50 p-4 md:p-5 rounded-full border border-red-100 shadow-sm">
+              <ShieldAlert class="size-10 md:size-12 text-red-500" />
+            </div>
+            <div class="text-center space-y-1">
+              <h3 class="text-lg md:text-xl font-bold text-zinc-800">접근 권한이 없습니다</h3>
+              <p class="text-sm md:text-[0.95rem] text-zinc-500">이 메뉴는 관리자 전용입니다.</p>
+            </div>
+            <button @click="activeItem = '근태 시스템'"
+              class="mt-2 mx-auto px-6 py-2.5 md:px-8 md:py-3 bg-zinc-800 hover:bg-zinc-900 text-white rounded-xl font-bold transition-all shadow-sm text-sm md:text-base">
+              홈으로 돌아가기
+            </button>
+          </div>
+          <BranchView v-else />
+        </div>
+
         <div v-else class="flex flex-col items-center justify-center h-full text-zinc-400">
           <p>이 메뉴는 아직 준비 중입니다.</p>
         </div>
@@ -186,7 +235,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from "vue";
+import { ref, computed, watch, onMounted } from "vue";
 import { useAuthStore } from '@/stores/auth';
 import LoginView from './Login.vue';
 import Sidebar from "./components/layout/Sidebar.vue";
@@ -196,31 +245,41 @@ import CalendarView from "./Calendar.vue";
 import AnalyticsView from "./Analytics.vue";
 import ProfileView from "./Profile.vue";
 import SettingsView from "./Settings.vue";
-import UsersView from "./Users.vue"; // 💡 Users 임포트 확인!
-import { Home, Search, Users, FileText, BarChart3, Mail, Calendar as CalendarIcon, Bell, Settings, User as UserIcon, Clock, ShieldAlert } from "lucide-vue-next";
+import UsersView from "./Users.vue";
+import BranchView from "./Branch.vue";
+import LeaveView from "./Leave.vue";
+import { Home, BarChart3, Users, Clock, Calendar as CalendarIcon, Bell, Settings, User as UserIcon, ShieldAlert, Building2, Palmtree } from "lucide-vue-next";
 
 const authStore = useAuthStore();
-const isSidebarOpen = ref(true);
-const activeItem = ref(authStore.isLoggedIn ? "Check" : "Home");
+const isSidebarOpen = ref(window.innerWidth >= 768);
+
+// 💡 수정 1: 로그인되어 있으면 첫 진입 화면을 '근태 시스템' 또는 '메인 페이지'로 깔끔하게 통일
+const activeItem = ref(authStore.isLoggedIn ? "근태 시스템" : "메인 페이지");
 
 const typedText = ref('');
 const fullText = "AI와 함께하는 근태 관리 서비스, 당신과 함께합니다.";
-let charIndex = 0;
 
+// 💡 수정 2: 로그인 성공 시 화면을 'Check'가 아니라 navigationItems에 정의된 '근태 시스템'으로 정확히 변경!
 watch(() => authStore.isLoggedIn, (newValue) => {
   if (newValue === true) {
-    activeItem.value = 'Check';
+    activeItem.value = '근태 시스템';
   }
 });
 
-const navigationItems = [
-  { title: "메인 페이지", icon: Home },
-  { title: "근태 시스템", icon: Clock },
-  { title: "캘린더", icon: CalendarIcon },
-  { title: "근태 통계", icon: BarChart3 },
-  { title: "회원 관리자", icon: Users },
-  { title: "임시 문서", icon: FileText },
-];
+const navigationItems = computed(() => {
+  const items = [
+    { title: "메인 페이지", icon: Home },
+    { title: "근태 시스템", icon: Clock },
+    { title: "캘린더", icon: CalendarIcon },
+    { title: "근태 통계", icon: BarChart3 },
+    { title: "휴가 관리", icon: Palmtree },
+    { title: "회원 관리자", icon: Users },
+  ];
+  if (authStore.isAdmin) {
+    items.push({ title: "사업장 관리", icon: Building2, adminOnly: true });
+  }
+  return items;
+});
 
 const settingsItems = [
   { title: "알림", icon: Bell },
@@ -229,25 +288,31 @@ const settingsItems = [
 ];
 
 onMounted(() => {
-  // 💡 새로고침 시 스토어에 이름이 '사용자'로 초기화되어 있다면 다시 읽어오기
-  const savedName = localStorage.getItem('user_name');
-  if (savedName && authStore.userName === '사용자') {
-    authStore.userName = savedName;
+  // 💡 수정 3: 새로고침 시 이름뿐만 아니라 '이메일' 및 주요 정보가 누락되지 않도록 로컬스토리지 백업 데이터 재매핑
+  if (authStore.isLoggedIn) {
+    const savedName = localStorage.getItem('user_name');
+    const savedEmail = localStorage.getItem('user_email');
+    const savedRole = localStorage.getItem('user_role');
+    const savedPicture = localStorage.getItem('user_picture');
+
+    if (savedName) authStore.userName = savedName;
+    if (savedEmail) authStore.userEmail = savedEmail;
+    if (savedRole) authStore.userRole = savedRole;
+    if (savedPicture) authStore.userPicture = savedPicture;
+    
+    // 💡 초기 진입 메뉴를 '근태 시스템'으로 안전하게 고정
+    activeItem.value = '근태 시스템';
   }
 
-  // 로그인 상태라면 화면 이동
-  if (authStore.isLoggedIn) {
-    activeItem.value = '메인 페이지';
-  }
+  let charIndex = 0;
   const typeEffect = () => {
     if (charIndex < fullText.length) {
       typedText.value += fullText.charAt(charIndex);
       charIndex++;
-      setTimeout(typeEffect, 60); // 타이핑 속도 (ms)
+      setTimeout(typeEffect, 60);
     }
   };
 
-  // 페이지 진입 후 약간의 딜레이 뒤에 시작
   setTimeout(typeEffect, 600);
 });
 </script>
