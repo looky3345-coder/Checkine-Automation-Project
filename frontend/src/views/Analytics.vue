@@ -64,7 +64,13 @@
             AI 종합 리포트
           </h3>
 
-          <div v-if="!stats?.ai_report" class="flex-1 flex flex-col items-center justify-center space-y-4 z-10">
+          <div v-if="stats && !stats.has_data" class="flex-1 flex flex-col items-center justify-center space-y-2 z-10 text-center px-4">
+            <Sparkles class="size-8 md:size-10 text-indigo-300 dark:text-indigo-700" />
+            <p class="text-xs md:text-sm font-bold text-indigo-400 dark:text-indigo-500 transition-colors">이번 달 근태 기록이 없습니다.</p>
+            <p class="text-[10px] md:text-xs text-indigo-300 dark:text-indigo-600">출퇴근 기록이 쌓이면 AI 리포트가 생성됩니다.</p>
+          </div>
+
+          <div v-else-if="!stats?.ai_report" class="flex-1 flex flex-col items-center justify-center space-y-4 z-10">
             <div class="size-8 md:size-10 border-4 border-indigo-100 dark:border-indigo-800/50 border-t-indigo-600 dark:border-t-indigo-400 rounded-full animate-spin transition-colors"></div>
             <p class="text-xs md:text-sm font-bold text-indigo-400 dark:text-indigo-500 transition-colors">분석 중...</p>
           </div>
@@ -181,7 +187,7 @@
       <span>출력일: {{ new Date().toLocaleDateString() }}</span>
     </div>
 
-    <div style="margin-top: 30px; padding: 20px; background: #f9f9f9; border: 1px solid #eee;" v-if="stats">
+    <div style="margin-top: 30px; padding: 20px; background: #f9f9f9; border: 1px solid #eee;" v-if="stats?.has_data">
       <p style="margin: 5px 0">● 이번 달 출석: {{ stats.summary.total_days }}일</p>
       <p style="margin: 5px 0">● 평균 출근 시간: {{ stats.summary.avg_check_in }}</p>
       <p style="margin: 5px 0">● 총 근무 시간: {{ stats.summary.total_work_hours }}시간</p>
