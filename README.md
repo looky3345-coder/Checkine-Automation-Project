@@ -266,6 +266,13 @@ docker compose up -d
 - **실행 방법**: `docker compose exec backend python -m pytest tests/ -v`
 - **최종 결과**: 49/49 PASSED
 
+### Phase 17 — 로컬(비-Docker) pytest 커버리지 환경 및 AI 테스트케이스 생성 파이프라인 착수
+
+- **로컬 venv 테스트 환경**: Docker 없는 머신에서도 `backend/.venv`에 `requirements.txt` + `pytest-cov`를 설치해 `pytest --cov=app --cov-branch --cov-report=json:coverage.json` 실행 가능하도록 구성
+- **버그 수정**: `conftest.py`가 `SECRET_KEY`/`DB_PASSWORD`는 더미로 세팅하면서 `GROQ_API_KEY`는 빠뜨려, `app.main` 임포트 시 `ai_service.py`의 모듈 레벨 `Groq(api_key=...)` 초기화가 `GroqError`로 실패하던 문제 수정 (`os.environ.setdefault("GROQ_API_KEY", ...)` 추가)
+- **`backend/.gitignore` 추가**: `.venv/`, `.coverage`, `coverage.json`, `htmlcov/` 제외
+- **AI 테스트케이스 생성 파이프라인 착수** — 커버리지 갭을 타겟팅해 `claude -p` / `codex -p` 양쪽에 ISTQB 기법(경계값 분석, 동등분할) 기반 테스트 케이스를 요청하는 도구. 이 저장소와는 완전히 분리된 독립 프로젝트로 개발 중 (`Desktop/ai-testgen`, 별도 git repo). 1단계(coverage.json → 미커버 갭 추출, ast 기반 함수/스니펫 매핑)와 2단계(ISTQB 프롬프트 생성 + 듀얼 LLM 서브프로세스 호출)까지 구현·검증 완료. 실제 backend coverage.json(전체 커버리지 50%)에 대해 339개 갭 추출 확인. 3~5단계(교차검증/CSV 변환·pytest 실행/실패 로그 피드백 루프)는 미구현
+
 ---
 
 ## 향후 계획
