@@ -22,6 +22,7 @@ sys.path.insert(0, _backend_root)  # 중복이어도 무관, 앞에 있어야 �
 # ── 1. 환경변수 (다른 임포트 전에 반드시 설정) ──────────────────────
 os.environ.setdefault("SECRET_KEY", "test-secret-key-for-pytest-only")
 os.environ.setdefault("DB_PASSWORD", "dummy")
+os.environ.setdefault("GROQ_API_KEY", "test-groq-key-for-pytest-only")
 
 import pytest
 from unittest.mock import patch
