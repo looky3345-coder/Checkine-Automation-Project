@@ -6,3 +6,6 @@ package*
 docker-compose.yml
 .env
 __pycache__
+# 비밀 파일 (서버에만 두고 저장소에 커밋하지 않음)
+firebase-key.json
+*.pem
